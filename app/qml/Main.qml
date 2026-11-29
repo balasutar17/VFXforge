@@ -806,16 +806,16 @@ ApplicationWindow {
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                                         onClicked: function(mouse) {
                                             if (mouse.button === Qt.RightButton) {
+                                                root.openLayerMenu(groupArea, mouse)  // first: preparing rebuilds this row
                                                 app.prepareGroupMenu(rowItem.modelData.path)
-                                                root.openLayerMenu(groupArea, mouse)
                                             } else {
                                                 app.clickGroup(rowItem.modelData.path, mouse.modifiers)
                                             }
                                         }
                                         // Touch and hold: the same menu as a right-click.
                                         onPressAndHold: function(mouse) {
-                                            app.prepareGroupMenu(rowItem.modelData.path)
                                             root.openLayerMenu(groupArea, mouse)
+                                            app.prepareGroupMenu(rowItem.modelData.path)
                                         }
                                     }
                                     Text {
@@ -902,15 +902,15 @@ ApplicationWindow {
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                                         onClicked: function(mouse) {
                                             if (mouse.button === Qt.RightButton) {
+                                                root.openLayerMenu(rowArea, mouse)  // first: preparing rebuilds this row
                                                 app.prepareLayerMenu(rowItem.modelData.index)
-                                                root.openLayerMenu(rowArea, mouse)
                                             } else {
                                                 app.clickLayer(rowItem.modelData.index, mouse.modifiers)
                                             }
                                         }
                                         onPressAndHold: function(mouse) {
-                                            app.prepareLayerMenu(rowItem.modelData.index)
                                             root.openLayerMenu(rowArea, mouse)
+                                            app.prepareLayerMenu(rowItem.modelData.index)
                                         }
                                     }
                                     VCheck {

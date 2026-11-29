@@ -106,7 +106,11 @@ if(IOS)
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.vfxforge.app"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "2"
         XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "17.0"
+        XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
     )
+    # The home-screen icon: one 1024-pixel picture, which Xcode scales.
+    target_sources(vfxforge PRIVATE ios/Assets.xcassets)
+    set_source_files_properties(ios/Assets.xcassets PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     # Qt for iOS is linked statically, so the QML modules the window imports
     # have to be linked in by name.
     qt_import_qml_plugins(vfxforge)
