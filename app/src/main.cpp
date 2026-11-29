@@ -754,12 +754,20 @@ int main(int argc, char* argv[]) {
                                 if (row && row->isVisible() && layerMenu) {
                                     const QPoint at = row->mapToScene(QPointF(row->width() * 0.6, row->height() / 2)).toPoint();
                                     QTest::touchEvent(window, finger).press(0, at);
-                                    QTest::qWait(1100);
+                                    // Held until the menu opens (a slow machine's
+                                    // hold timer can be late), at most three seconds.
+                                    QElapsedTimer held;
+                                    held.start();
+                                    while (held.elapsed() < 3000 && !layerMenu->property("visible").toBool()) {
+                                        QTest::qWait(50);
+                                    }
+                                    const qint64 holdMs = held.elapsed();
                                     QTest::touchEvent(window, finger).release(0, at);
                                     QTest::qWait(100);
                                     menu = layerMenu->property("visible").toBool();
                                     QMetaObject::invokeMethod(layerMenu, "close");
-                                    touchOut << "touch: holding a layer opens its menu " << (menu ? "yes" : "NO") << "\n";
+                                    touchOut << "touch: holding a layer opens its menu " << (menu ? "yes" : "NO") << " (after "
+                                             << holdMs << " ms)\n";
                                 } else {
                                     touchOut << "touch: holding a layer: no layer row on screen to try ("
                                              << (row ? "hidden" : "none") << ")\n";
@@ -768,6 +776,7 @@ int main(int argc, char* argv[]) {
                                 if (slides) {
                                     window->setProperty("leftOpen", false);
                                 }
+                                controller.play();
                                 if (!zoomed || !menu) {
                                     touchOut << "FAIL: a touch gesture did nothing\n";
                                     selfTest.result = 1;
