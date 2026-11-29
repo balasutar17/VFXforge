@@ -681,10 +681,15 @@ int main(int argc, char* argv[]) {
                                 }
                                 walk(window->contentItem());
                                 QQuickItem* row = nullptr;
+                                // A layer that isn't the active one: the active
+                                // one shows a name box over its row.
                                 for (QQuickItem* item : rows) {
-                                    if (item->isVisible() && item->width() > 0) {
+                                    const bool active = item->parentItem() && item->parentItem()->property("active").toBool();
+                                    if (item->isVisible() && item->width() > 0 && (!active || !row)) {
                                         row = item;
-                                        break;
+                                        if (!active) {
+                                            break;
+                                        }
                                     }
                                 }
                                 touchOut << "touch: " << rows.size() << " layer rows found\n";
