@@ -308,6 +308,26 @@ public:
         layer_.modules.push_back(std::move(m));
     }
 
+    // A camera impact: a shake of `shake` units settling over `shakeTime`
+    // seconds, and an impact flash of `flash` strength (0 for none) lasting
+    // `frames` frames, behind the effect or over it. When the layer starts,
+    // or at each of its bursts.
+    Make& impact(double shake, double shakeTime = 0.35, double flash = 0.0, unsigned flashRgb = 0xffffff,
+                 int frames = 2, bool behind = true, bool atBursts = false, double delay = 0.0) {
+        Module m = makeModule(*Registry::builtin().findModule("impact"), newId_());
+        *m.find("play") = std::string(atBursts ? "bursts" : "start");
+        *m.find("delay") = delay;
+        *m.find("shake") = shake;
+        *m.find("shakeTime") = shakeTime;
+        *m.find("flash") = flash;
+        *m.find("flashColor") = Color{((flashRgb >> 16) & 0xff) / 255.0, ((flashRgb >> 8) & 0xff) / 255.0,
+                                      (flashRgb & 0xff) / 255.0, 1.0};
+        *m.find("flashFrames") = static_cast<std::int64_t>(frames);
+        *m.find("flashPlace") = std::string(behind ? "behind" : "over");
+        layer_.modules.push_back(std::move(m));
+        return *this;
+    }
+
     Layer done(double effectDuration) {
         if (!timed_) {
             layer_.start = 0.0;

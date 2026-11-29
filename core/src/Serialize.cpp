@@ -830,6 +830,7 @@ const char* stageName(Stage stage) {
         case Stage::Update: return "update";
         case Stage::Render: return "render";
         case Stage::Audio: return "audio";
+        case Stage::Camera: return "camera";
     }
     return "update";
 }

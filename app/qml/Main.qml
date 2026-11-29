@@ -1122,6 +1122,14 @@ ApplicationWindow {
                          : app.previewBackground === "white" ? "#ffffff" : theme.viewport
                     clip: true
 
+                    // Camera impacts: everything the camera sees (backdrop,
+                    // target and particles, not the handles) is thrown and
+                    // rolled together, and the impact flash shows for its frames.
+                    readonly property var kick: app.cameraKick
+                    readonly property real kickX: (kick.x || 0) * viewport.unitScale
+                    readonly property real kickY: -(kick.y || 0) * viewport.unitScale
+                    readonly property real kickRoll: kick.roll || 0
+
                     // A checkerboard behind everything, to judge see-through parts.
                     Canvas {
                         anchors.fill: parent
@@ -1142,6 +1150,7 @@ ApplicationWindow {
 
                     // The backdrop: a picture to work against, behind everything.
                     Image {
+                        id: backdropPicture
                         visible: app.hasBackdrop && viewport.unitScale > 0
                         source: app.backdropSource
                         asynchronous: true
@@ -1152,6 +1161,10 @@ ApplicationWindow {
                         width: implicitHeight > 0 ? height * implicitWidth / implicitHeight : height
                         x: viewport.origin.x + app.backdropX * viewport.unitScale - width / 2
                         y: viewport.origin.y - app.backdropY * viewport.unitScale - height / 2
+                        transform: [
+                            Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                            Rotation { origin.x: viewportArea.width / 2 - backdropPicture.x; origin.y: viewportArea.height / 2 - backdropPicture.y; angle: viewportArea.kickRoll }
+                        ]
                     }
 
                     // The target: the symbol the effect is made for, under the effect.
@@ -1168,6 +1181,20 @@ ApplicationWindow {
                         height: app.targetHeight * middle.scale
                         x: middle.x - width / 2
                         y: middle.y - height / 2
+                        transform: [
+                            Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                            Rotation { origin.x: viewportArea.width / 2 - targetPicture.x; origin.y: viewportArea.height / 2 - targetPicture.y; angle: viewportArea.kickRoll }
+                        ]
+                    }
+
+                    // The impact flash behind the effect: the background
+                    // flashes and the particles stand out against it.
+                    Rectangle {
+                        objectName: "flashBehind"
+                        anchors.fill: parent
+                        visible: (viewportArea.kick.flash || 0) > 0 && viewportArea.kick.flashBehind === true
+                        color: viewportArea.kick.flashColor || "white"
+                        opacity: viewportArea.kick.flash || 0
                     }
 
                     // Where the effect starts from.
@@ -1185,6 +1212,10 @@ ApplicationWindow {
                         anchors.fill: parent
                         controller: app
                         visible: app.previewMode !== "target"
+                        transform: [
+                            Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                            Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
+                        ]
                     }
 
                     Loader {
@@ -1193,6 +1224,19 @@ ApplicationWindow {
                         active: bloomButton.checked && app.previewMode !== "target"
                         source: "BloomLayer.qml"
                         onLoaded: item.source = viewport
+                        transform: [
+                            Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                            Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
+                        ]
+                    }
+
+                    // The impact flash over everything.
+                    Rectangle {
+                        objectName: "flashOver"
+                        anchors.fill: parent
+                        visible: (viewportArea.kick.flash || 0) > 0 && viewportArea.kick.flashBehind !== true
+                        color: viewportArea.kick.flashColor || "white"
+                        opacity: viewportArea.kick.flash || 0
                     }
 
                     MouseArea {
@@ -1711,6 +1755,7 @@ ApplicationWindow {
                                              : kind === "color" ? "ControlColor.qml"
                                              : kind === "direction" ? "ControlDirection.qml"
                                              : kind === "sound" ? "ControlSound.qml"
+                                             : kind === "impact" ? "ControlImpact.qml"
                                              : kind === "curve" ? "ControlCurve.qml"
                                              : kind === "gradient" ? "ControlGradient.qml"
                                              : kind === "bursts" ? "ControlBursts.qml"

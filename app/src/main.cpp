@@ -530,6 +530,36 @@ int main(int argc, char* argv[]) {
                                 }
                                 controller.undo();
                             }
+                            // Camera impacts: Toon Explosion throws the camera
+                            // and flashes behind itself at the moment it hits.
+                            {
+                                QTextStream impactOut(&selfTest.report);
+                                controller.openPreset(QStringLiteral("toon-explosion"));
+                                controller.seek(0.01);
+                                controller.tick(0.0);
+                                QCoreApplication::processEvents();
+                                const QVariantMap hit = controller.cameraKick();
+                                auto* behind = window->findChild<QQuickItem*>(QStringLiteral("flashBehind"));
+                                const bool flashing = hit.value(QStringLiteral("flash")).toDouble() > 0.5 && behind &&
+                                                      behind->isVisible();
+                                capture(window, selfTest, QStringLiteral("-impact"), QStringLiteral("an impact flash"));
+                                controller.seek(0.2);
+                                controller.tick(0.0);
+                                const QVariantMap shaking = controller.cameraKick();
+                                const bool shakes = std::abs(shaking.value(QStringLiteral("x")).toDouble()) +
+                                                        std::abs(shaking.value(QStringLiteral("y")).toDouble()) > 0.001 &&
+                                                    shaking.value(QStringLiteral("flash")).toDouble() == 0.0;
+                                controller.seek(1.2);
+                                controller.tick(0.0);
+                                const bool settles = controller.cameraKick().value(QStringLiteral("x")).toDouble() == 0.0;
+                                impactOut << "camera impact: flash behind " << (flashing ? "yes" : "NO") << ", shake "
+                                          << (shakes ? "yes" : "NO") << ", settles " << (settles ? "yes" : "NO") << "\n";
+                                if (!flashing || !shakes || !settles) {
+                                    impactOut << "FAIL: the camera impact did not show as it should\n";
+                                    selfTest.result = 1;
+                                }
+                                controller.openPreset(QStringLiteral("ground-mist"));
+                            }
                             // The Photoshop link: a .psd as a layer's picture,
                             // then saved again (written aside and renamed over,
                             // as Photoshop does) and picked up on its own.

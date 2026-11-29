@@ -1,4 +1,5 @@
 #include "vfx/editor/Frames.h"
+#include "vfx/editor/Impact.h"
 
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,10 @@ Result<FramesWritten> exportFrames(const Effect& effect, const FrameOptions& opt
         }
     }
 
+    const std::vector<ImpactEvent> events = options.cameraImpacts ? impactEvents(effect) : std::vector<ImpactEvent>{};
+    const bool impacts = !events.empty();
+    const float pixelsPerUnit = pixelsPerUnitAtMiddle(view, effect.space != "3d");
+
     for (int k = 0; k < out.frames; ++k) {
         // One simulation step in, so a burst at the very start is already
         // on screen in the first frame.
@@ -82,10 +87,19 @@ Result<FramesWritten> exportFrames(const Effect& effect, const FrameOptions& opt
         simulation.seek(static_cast<std::int64_t>(std::llround(t / kSimulationStep)) + 1);
         simulation.extract(frame);
         buildSpriteMesh(frame, view, mesh, options.images);
-        const Picture picture = options.transparent
+        // With camera impacts the frame is drawn over nothing, so a flash can
+        // go behind it, and only then onto black.
+        const Picture drawn = options.transparent || impacts
                                     ? drawPictureClear(mesh, options.width, options.height, options.images)
                                     : drawPicture(mesh, options.width, options.height, ScreenColor{0, 0, 0},
                                                   options.images);
+        Picture picture = drawn;
+        if (impacts) {
+            applyCameraKick(picture, cameraKickAt(effect, events, t), pixelsPerUnit, true);
+            if (!options.transparent) {
+                flattenOnto(picture, Color{0, 0, 0, 1});
+            }
+        }
         char name[32];
         std::snprintf(name, sizeof name, "_%04d.png", k);
         if (Status ok = writePng(out.folder / pathFromUtf8(stem + name), picture); !ok) {

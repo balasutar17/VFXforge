@@ -3652,10 +3652,77 @@ const PresetInfo* findPreset(std::string_view id) {
     return nullptr;
 }
 
+// The big hits in the library come with a camera impact: a shake, and for
+// some an impact flash, on the layer whose burst is the moment of the hit.
+struct LibraryImpact {
+    const char* preset;
+    const char* layer;
+    double shake, shakeTime;
+    double flash;
+    unsigned color;
+    int frames;
+    bool behind;
+};
+
+const LibraryImpact kLibraryImpacts[] = {
+    {"toon-hit", "Ring", 0.12, 0.25, 0.0, 0xffffff, 1, true},
+    {"toon-explosion", "Flash", 0.22, 0.45, 0.85, 0xffffff, 2, true},
+    {"fire-blast", "Flash", 0.25, 0.5, 0.7, 0xfff1b0, 2, true},
+    {"hit-impact", "Flash", 0.1, 0.2, 0.9, 0xffffff, 1, true},
+    {"candy-bomb", "Burst", 0.15, 0.35, 0.0, 0xffffff, 1, true},
+    {"area-blast", "Flash", 0.18, 0.4, 0.4, 0xfff4d0, 2, true},
+    {"colour-bomb", "Final flash", 0.2, 0.45, 0.5, 0xffffff, 2, false},
+    {"lightning-strike", "Glow", 0.15, 0.3, 0.6, 0xdfe8ff, 2, false},
+    {"ground-slam", "Flash", 0.3, 0.5, 0.0, 0xffffff, 1, true},
+    {"wind-up-blast", "Flash", 0.2, 0.4, 0.85, 0xffffff, 1, true},
+    {"ground-slam-3d", "Shockwave", 0.3, 0.5, 0.0, 0xffffff, 1, true},
+    {"explosion-3d", "Flash", 0.35, 0.6, 0.4, 0xffe0b0, 2, false},
+    {"lightning-strike-3d", "Sky flash", 0.2, 0.3, 0.6, 0xdfe8ff, 2, false},
+    {"meteor-strike-3d", "Impact flash", 0.45, 0.7, 0.5, 0xfff0c0, 2, false},
+    {"impact-frames-3d", "White flash", 0.15, 0.3, 0.85, 0x000000, 2, true},
+    {"combo-amazing", "Flash", 0.1, 0.3, 0.0, 0xffffff, 1, true},
+    {"crate-break", "Impact", 0.08, 0.2, 0.0, 0xffffff, 1, true},
+};
+
+void addLibraryImpact(Effect& effect, std::string_view id, const IdSource& newId) {
+    for (const LibraryImpact& hit : kLibraryImpacts) {
+        if (id != hit.preset) {
+            continue;
+        }
+        for (Layer& layer : effect.layers) {
+            if (layer.name != hit.layer) {
+                continue;
+            }
+            bool bursts = false;
+            for (const Module& m : layer.modules) {
+                if (const auto* list = m.type == "emission" ? std::get_if<BurstList>(m.find("bursts")) : nullptr) {
+                    bursts = !list->items.empty();
+                }
+            }
+            Module m = makeModule(*Registry::builtin().findModule("impact"), newId());
+            *m.find("play") = std::string(bursts ? "bursts" : "start");
+            *m.find("shake") = hit.shake;
+            *m.find("shakeTime") = hit.shakeTime;
+            *m.find("flash") = hit.flash;
+            *m.find("flashColor") = Color{srgbToLinear(((hit.color >> 16) & 0xff) / 255.0),
+                                          srgbToLinear(((hit.color >> 8) & 0xff) / 255.0),
+                                          srgbToLinear((hit.color & 0xff) / 255.0), 1.0};
+            *m.find("flashFrames") = static_cast<std::int64_t>(hit.frames);
+            *m.find("flashPlace") = std::string(hit.behind ? "behind" : "over");
+            layer.modules.push_back(std::move(m));
+            return;
+        }
+    }
+}
+
 Result<Effect> makePreset(std::string_view id, const IdSource& newId) {
     for (const Entry& entry : table()) {
         if (entry.info.id == id) {
-            return entry.build(newId);
+            Result<Effect> made = entry.build(newId);
+            if (made) {
+                addLibraryImpact(made.value(), id, newId);
+            }
+            return made;
         }
     }
     return makeError("That preset is not in this version of VFX Forge.",

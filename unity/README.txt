@@ -24,7 +24,10 @@ open effects made in VFX Forge.
               VFXForgeHold, which shows a layer as held drawings ("on
               twos") when Hold Frames is set in VFX Forge. Held drawings
               show in Play mode and in a built game; the Scene view's own
-              particle preview stays smooth.
+              particle preview stays smooth. And VFXForgeImpact, which
+              shakes the camera and flashes the screen when a layer with
+              a Camera Impact hits: the main camera, or the one you set
+              on it, with Strength to tone every hit up or down.
   URP/        VFX Forge Colours, a URP renderer feature (Unity 6, URP 17
               or newer). In a project in Linear colour, Unity adds glow
               up in linear light, which looks dimmer and more orange than

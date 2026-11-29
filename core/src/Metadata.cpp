@@ -540,6 +540,41 @@ Registry::Registry() {
         P("mute", "Mute", ValueKind::Bool, Value(false)),
     }));
 
+    // A hit that the whole picture feels: the camera shakes, and for a frame
+    // or two the screen flashes (an impact frame). Played like a sound: when
+    // the layer starts, or at each of its bursts.
+    modules_.push_back(module("impact", "Camera Impact", Stage::Camera, {
+        P("play", "Play", ValueKind::Enum, text("start"))
+            .options({"start", "bursts"})
+            .help("When the layer starts, or at every burst of this layer's particles."),
+        P("delay", "Delay", ValueKind::Float, num(0.0))
+            .unit("seconds").range(-10, 10).ui(-0.5, 1)
+            .help("When the hit lands, from the moment it is played for."),
+        P("shake", "Shake", ValueKind::Float, num(0.15))
+            .unit("units").range(0, 10).ui(0, 1)
+            .help("How far the camera is thrown, at most. 0 for no shake."),
+        P("shakeTime", "Shake Time", ValueKind::Float, num(0.35))
+            .unit("seconds").range(0.01, 10).ui(0.05, 1.5)
+            .help("How long the shake takes to settle. It is strongest at once and dies away fast."),
+        P("shakeSpeed", "Shake Speed", ValueKind::Float, num(22.0))
+            .unit("shakes per second").range(1, 120).ui(4, 60)
+            .help("How fast it shakes: low is a heavy rumble, high a sharp jolt."),
+        P("shakeTurn", "Shake Turn", ValueKind::Float, num(1.0))
+            .unit("degrees").range(0, 45).ui(0, 6)
+            .help("How far the camera also rolls about its middle."),
+        P("flash", "Flash", ValueKind::Float, num(0.0))
+            .range(0, 1).ui(0, 1)
+            .help("How strong the impact flash is: the screen flashes for a few frames. 0 for none."),
+        P("flashColor", "Flash Color", ValueKind::Color, white),
+        P("flashFrames", "Flash Frames", ValueKind::Int, integer(2))
+            .range(1, 30).ui(1, 6)
+            .help("How many frames the flash lasts: strongest on the first, gone after the last."),
+        P("flashPlace", "Flash Place", ValueKind::Enum, text("behind"))
+            .options({"behind", "over"})
+            .help("Behind the effect (the background flashes and the effect stands out, as in "
+                  "an anime impact frame) or over everything."),
+    }));
+
     effect_ = module("effect", "Effect", Stage::Update, {
         P("name", "Name", ValueKind::Text, text("Untitled")),
         P("space", "Space", ValueKind::Enum, text("2d")).options({"2d", "3d"}),

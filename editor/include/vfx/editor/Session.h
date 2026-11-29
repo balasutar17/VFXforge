@@ -199,6 +199,9 @@ public:
     // Takes the layer's Sound module away; the sound is dropped from the
     // effect when nothing else uses it.
     Status clearSound(Id layer);
+    // A Camera Impact (shake and flash) on a layer, and taking it off. One step to undo each.
+    Status addImpact(Id layer);
+    Status clearImpact(Id layer);
 
     // The decoded sounds, kept in step with the effect on every tick.
     const SoundSet& sounds() const { return sounds_; }

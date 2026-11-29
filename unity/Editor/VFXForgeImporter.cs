@@ -19,7 +19,7 @@ using UnityEngine;
 
 namespace VFXForge.EditorTools
 {
-    [ScriptedImporter(12, "vfxforge")]
+    [ScriptedImporter(13, "vfxforge")]
     public class VFXForgeImporter : ScriptedImporter
     {
         public const string ShaderPath = "Assets/VFXForge/Shaders/VFXForgeParticle.shader";
@@ -270,6 +270,48 @@ namespace VFXForge.EditorTools
             var modelInfo = Obj(root, "model");
             if (modelInfo != null)
                 AddModel(ctx, top, Str(modelInfo, "file", ""));
+
+            // Camera impacts: VFXForgeImpact shakes the camera and flashes the
+            // screen at the moments VFX Forge worked out, in step with the effect.
+            var impacts = List(root, "impacts");
+            if (impacts.Count > 0)
+            {
+                var impact = top.AddComponent<VFXForge.VFXForgeImpact>();
+                impact.timer = topSystem;
+                impact.loop = loop;
+                impact.duration = duration;
+                impact.frameRate = (float)Num(root, "frameRate", 30);
+                int n = impacts.Count;
+                impact.times = new float[n];
+                impact.shake = new float[n];
+                impact.shakeTime = new float[n];
+                impact.shakeSpeed = new float[n];
+                impact.shakeTurn = new float[n];
+                impact.flash = new float[n];
+                impact.flashColor = new Color[n];
+                impact.flashFrames = new int[n];
+                impact.flashBehind = new bool[n];
+                impact.phases = new float[n * 9];
+                for (int i = 0; i < n; i++)
+                {
+                    var hit = impacts[i] as Dictionary<string, object>;
+                    if (hit == null)
+                        continue;
+                    impact.times[i] = (float)Num(hit, "time", 0);
+                    impact.shake[i] = (float)Num(hit, "shake", 0);
+                    impact.shakeTime[i] = (float)Num(hit, "shakeTime", 0.35);
+                    impact.shakeSpeed[i] = (float)Num(hit, "shakeSpeed", 22);
+                    impact.shakeTurn[i] = (float)Num(hit, "shakeTurn", 0);
+                    impact.flash[i] = (float)Num(hit, "flash", 0);
+                    var c = Floats(hit, "flashColor");
+                    impact.flashColor[i] = c.Length >= 3 ? new Color(c[0], c[1], c[2], 1f) : Color.white;
+                    impact.flashFrames[i] = (int)Num(hit, "flashFrames", 2);
+                    impact.flashBehind[i] = Bool(hit, "flashBehind", true);
+                    var p = Floats(hit, "phases");
+                    for (int k = 0; k < 9 && k < p.Length; k++)
+                        impact.phases[i * 9 + k] = p[k];
+                }
+            }
 
             ctx.AddObjectToAsset("effect", top);
             ctx.SetMainObject(top);

@@ -22,6 +22,10 @@ struct FrameOptions {
     bool transparent = true;  // see-through background; otherwise black
     bool sheet = true;        // also write every frame into one picture
     View view;                // what part of the world to show; width and height are ignored
+    // The camera impacts (shake and flash) of the effect's layers, put into
+    // the frames: for animation to watch. Leave off for a sprite sheet a game
+    // plays, where the game's own camera shakes.
+    bool cameraImpacts = false;
     const ImageSet* images = nullptr;  // the effect's own pictures, if it uses any
 };
 

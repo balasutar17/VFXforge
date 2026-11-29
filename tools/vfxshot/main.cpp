@@ -13,6 +13,7 @@
 #include "vfx/editor/MeshVfx.h"
 #include "vfx/editor/Model.h"
 #include "vfx/editor/Picture.h"
+#include "vfx/editor/Impact.h"
 #include "vfx/editor/Presets.h"
 #include "vfx/editor/ShaderExport.h"
 #include "vfx/editor/ShaderPreview.h"
@@ -33,7 +34,8 @@ const char* kUsage =
     "      Any command that draws an effect also takes --model <file.obj|.glb|.gltf|dummy>\n"
     "      and --place x,y,z,turn,height to draw it on a model, and --orbit yaw,pitch\n"
     "      to see a 3D effect from another side, and --blur share to draw with that much\n"
-    "      motion blur (a share of a frame; 0 for none) in place of the effect's own.\n"
+    "      motion blur (a share of a frame; 0 for none) in place of the effect's own,\n"
+    "      and --impacts yes to draw the camera's shake and impact flash into it.\n"
     "      Draw one preset at one moment.\n"
     "  vfxshot sheet <out.png> [--category name] [--cell WxH]\n"
     "      Draw every preset (or one category) at four moments, one row each.\n"
@@ -79,6 +81,8 @@ float gYaw = 30.0f, gPitch = 15.0f;
 bool gPitchGiven = false;  // --orbit was on the command line
 // Motion blur in place of the effect's own (--blur share of a frame; -1 keeps the effect's).
 double gBlur = -1.0;
+// Draw the camera impacts (shake and flash) into the picture (--impacts).
+bool gImpacts = false;
 
 Picture draw(const Effect& effect, double time, const View& view) {
     Simulation simulation(compileEffect(effect));
@@ -97,6 +101,14 @@ Picture draw(const Effect& effect, double time, const View& view) {
         return drawPictureOver(mesh, model, !frame.flat, static_cast<int>(view.width), static_cast<int>(view.height));
     }
     buildSpriteMesh(frame, view, mesh);
+    if (gImpacts) {
+        // Over nothing first, so an impact flash can go behind the effect.
+        Picture picture = drawPictureClear(mesh, static_cast<int>(view.width), static_cast<int>(view.height));
+        applyCameraKick(picture, cameraKickAt(effect, impactEvents(effect), time),
+                        pixelsPerUnitAtMiddle(view, frame.flat), true);
+        flattenOnto(picture, Color{0.043, 0.047, 0.059, 1});
+        return picture;
+    }
     return drawPicture(mesh, static_cast<int>(view.width), static_cast<int>(view.height));
 }
 
@@ -149,6 +161,7 @@ int main(int argc, char** argv) {
         postFx().shoulder = postFx().bloom > 0 ? 1.0f : 0.0f;
     }
     gBlur = std::atof(option(args, "--blur", "-1").c_str());
+    gImpacts = option(args, "--impacts", "no") != "no";
     const std::string orbit = option(args, "--orbit", "30,15");
     gPitchGiven = orbit != "30,15";
     if (std::sscanf(orbit.c_str(), "%f,%f", &gYaw, &gPitch) != 2) {

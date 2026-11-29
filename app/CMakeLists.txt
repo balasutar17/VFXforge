@@ -68,6 +68,7 @@ qt_add_resources(vfxforge "vfxforge_qml"
         qml/Library.qml
         qml/ExportPanel.qml
         qml/ControlSound.qml
+        qml/ControlImpact.qml
         qml/ReferenceWorkspace.qml
         qml/ShaderWorkspace.qml
         qml/Gizmo.qml

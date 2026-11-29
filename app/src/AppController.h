@@ -22,6 +22,7 @@
 #include <QVariantList>
 
 #include "AudioPlayer.h"
+#include "vfx/editor/Impact.h"
 #include "vfx/editor/Model.h"
 #include "vfx/editor/Session.h"
 
@@ -58,6 +59,7 @@ class AppController : public QObject {
     Q_PROPERTY(double duration READ duration NOTIFY documentChanged)
     Q_PROPERTY(double frameRate READ frameRate NOTIFY documentChanged)
     Q_PROPERTY(double motionBlur READ motionBlur NOTIFY documentChanged)
+    Q_PROPERTY(bool hasCameraImpact READ hasCameraImpact NOTIFY documentChanged)
     Q_PROPERTY(int frameCount READ frameCount NOTIFY documentChanged)
     Q_PROPERTY(double seed READ seed NOTIFY documentChanged)
 
@@ -84,6 +86,9 @@ class AppController : public QObject {
     Q_PROPERTY(bool playing READ playing NOTIFY playbackChanged)
     Q_PROPERTY(double timeScale READ timeScale WRITE setTimeScale NOTIFY playbackChanged)
     Q_PROPERTY(double time READ time NOTIFY frameChanged)
+    // The camera impacts at this moment: x, y (units), roll (degrees),
+    // flash (0 to 1), flashColor, flashBehind.
+    Q_PROPERTY(QVariantMap cameraKick READ cameraKick NOTIFY cameraKickChanged)
     Q_PROPERTY(int frame READ frame NOTIFY frameChanged)
     Q_PROPERTY(int particleCount READ particleCount NOTIFY frameChanged)
     Q_PROPERTY(int framesPerSecond READ framesPerSecond NOTIFY frameChanged)
@@ -361,7 +366,9 @@ public:
     Q_INVOKABLE bool exportToUnreal(const QUrl& folder, int size, const QVariantMap& view);
     // Numbered PNG frames, and a sprite sheet, showing what the view shows.
     Q_INVOKABLE bool exportFrames(const QUrl& folder, int size, bool transparent, bool sheet,
-                                  const QVariantMap& view);
+                                  const QVariantMap& view, bool cameraImpacts = false);
+    // Whether the effect has a camera impact (shake or flash) on any layer.
+    bool hasCameraImpact() const;
 
     // ------------------------------------------------------------ edits
     Q_INVOKABLE void undo();
@@ -447,6 +454,12 @@ public:
     Q_INVOKABLE void setSoundNumber(const QString& key, double value);
     Q_INVOKABLE void setSoundChoice(const QString& key, const QString& value);
     Q_INVOKABLE void setSoundFlag(const QString& key, bool value);
+    // The selected layer's Camera Impact (shake and impact flash).
+    Q_INVOKABLE void addImpact();
+    Q_INVOKABLE void clearImpact();
+    Q_INVOKABLE void setImpactNumber(const QString& key, double value);
+    Q_INVOKABLE void setImpactChoice(const QString& key, const QString& value);
+    Q_INVOKABLE void setImpactColor(const QColor& color);
 
     // ----------------------------------------------- the artist's pictures
     // Any picture Qt can read (PNG, JPEG, WebP, TIFF...) becomes a PNG copy
@@ -504,6 +517,7 @@ signals:
     void controlsPlace(bool keep);
     void playbackChanged();
     void frameChanged();
+    void cameraKickChanged();
     void messageChanged();
     // The picture needs drawing again.
     void redraw();
@@ -568,6 +582,13 @@ private:
     // The settings shown now: the Simple controls, or every setting.
     std::vector<vfx::editor::ControlView> views() const;
     QVariantList shapeEdits(int number) const;
+    QVariantMap cameraKick() const;
+    QVariantMap impactInfo() const;
+    vfx::Id impactModuleId() const;
+    void updateCameraKick();
+    std::vector<vfx::editor::ImpactEvent> impactEvents_;
+    bool impactsStale_ = true;
+    vfx::editor::CameraKick kick_;
     QVariantMap soundInfo() const;
     vfx::Id soundModuleId() const;
     bool useSoundBytes(const std::string& wav, const QString& name);

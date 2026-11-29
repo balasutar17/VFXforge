@@ -1,4 +1,5 @@
 #include "vfx/editor/UnityExport.h"
+#include "vfx/editor/Impact.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1287,6 +1288,31 @@ std::string unityDescription(const Effect& effect, const std::vector<UnityPictur
     root["loop"] = effect.loop == "loop";
     root["frameRate"] = round6(effect.frameRate);
     root["motionBlur"] = round6(std::clamp(effect.motionBlur, 0.0, 1.0));
+    // Camera impacts: played by the VFXForgeImpact script on the effect's top
+    // object, with the same moments and formulas as the preview.
+    if (const std::vector<ImpactEvent> hits = impactEvents(effect); !hits.empty()) {
+        J impacts = J::array();
+        for (const ImpactEvent& hit : hits) {
+            J h = J::object();
+            h["time"] = round6(hit.time);
+            h["shake"] = round6(hit.shake);
+            h["shakeTime"] = round6(hit.shakeTime);
+            h["shakeSpeed"] = round6(hit.shakeSpeed);
+            h["shakeTurn"] = round6(hit.shakeTurn);
+            h["flash"] = round6(hit.flash);
+            h["flashColor"] = J::array({round6(toScreen(hit.flashColor.r)), round6(toScreen(hit.flashColor.g)),
+                                        round6(toScreen(hit.flashColor.b))});
+            h["flashFrames"] = hit.flashFrames;
+            h["flashBehind"] = hit.flashBehind;
+            J phases = J::array();
+            for (const float p : hit.phase) {
+                phases.push_back(round6(p));
+            }
+            h["phases"] = std::move(phases);
+            impacts.push_back(std::move(h));
+        }
+        root["impacts"] = std::move(impacts);
+    }
     J atlas = J::object();
     atlas["columns"] = kAtlasColumns;
     atlas["rows"] = kAtlasRows;

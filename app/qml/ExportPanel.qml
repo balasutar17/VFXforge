@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
@@ -13,6 +14,7 @@ Rectangle {
     property int frameSize: 512
     property bool seeThrough: true
     property bool withSheet: true
+    property bool withImpacts: false
     property int unrealSize: 512
 
     color: "#c8000000"
@@ -47,7 +49,7 @@ Rectangle {
         id: framesFolderDialog
         title: "Choose where to put the frames"
         onAccepted: {
-            if (app.exportFrames(selectedFolder, root.frameSize, root.seeThrough, root.withSheet, root.viewState))
+            if (app.exportFrames(selectedFolder, root.frameSize, root.seeThrough, root.withSheet, root.viewState, root.withImpacts))
                 root.closeRequested()
         }
     }
@@ -256,6 +258,16 @@ Rectangle {
                         text: "Also make one sprite sheet with every frame"
                         checked: root.withSheet
                         onToggled: function(on) { root.withSheet = on }
+                    }
+                    VCheck {
+                        visible: app.hasCameraImpact
+                        text: "With the camera shake and flash"
+                        checked: root.withImpacts
+                        onToggled: function(on) { root.withImpacts = on }
+                        ToolTip.visible: impactTip.hovered
+                        ToolTip.delay: 500
+                        ToolTip.text: "For frames to watch, as in a film. Leave off for a sprite sheet a game plays: the game shakes its own camera."
+                        HoverHandler { id: impactTip }
                     }
                     VButton {
                         primary: true

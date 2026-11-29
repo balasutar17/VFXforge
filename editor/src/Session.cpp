@@ -223,6 +223,39 @@ Status Session::useLibrarySound(Id layerId, std::string_view soundId) {
     return attachSound(layerId, librarySoundPath(soundId));
 }
 
+Status Session::addImpact(Id layerId) {
+    const Layer* layer = findLayer(effect(), layerId);
+    if (!layer) {
+        return makeError("That layer no longer exists.");
+    }
+    for (const Module& m : layer->modules) {
+        if (m.type == "impact") {
+            return {};
+        }
+    }
+    Module module = makeModule(*Registry::builtin().findModule("impact"), state_->document.newId());
+    std::vector<CommandPtr> steps;
+    steps.push_back(std::make_unique<AddModuleCommand>(layerId, std::move(module)));
+    return state_->commands.push(std::make_unique<CompositeCommand>("Add Camera Impact", std::move(steps)));
+}
+
+Status Session::clearImpact(Id layerId) {
+    const Layer* layer = findLayer(effect(), layerId);
+    if (!layer) {
+        return makeError("That layer no longer exists.");
+    }
+    std::vector<CommandPtr> steps;
+    for (const Module& m : layer->modules) {
+        if (m.type == "impact") {
+            steps.push_back(std::make_unique<RemoveModuleCommand>(layerId, m.id));
+        }
+    }
+    if (steps.empty()) {
+        return {};
+    }
+    return state_->commands.push(std::make_unique<CompositeCommand>("Remove Camera Impact", std::move(steps)));
+}
+
 Status Session::clearSound(Id layerId) {
     const Layer* layer = findLayer(effect(), layerId);
     if (!layer) {

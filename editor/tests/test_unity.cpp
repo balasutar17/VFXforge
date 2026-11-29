@@ -15,6 +15,8 @@
 #include "vfx/FileIO.h"
 #include "vfx/Templates.h"
 #include "vfx/editor/Audio.h"
+#include "vfx/editor/Impact.h"
+#include "vfx/Metadata.h"
 #include "vfx/editor/Image.h"
 #include "vfx/editor/Presets.h"
 #include "vfx/editor/Session.h"
@@ -766,4 +768,34 @@ TEST_CASE("the 3D model travels with the effect, placed and mirrored for Unity",
     const J described = J::parse(unityDescription(effect, {}, {}, unityModelPath(effect)));
     CHECK(described["model"]["file"] == unityModelPath(effect));
     CHECK_FALSE(J::parse(unityDescription(effect)).contains("model"));
+}
+
+TEST_CASE("camera impacts reach Unity with the preview's own moments and waves", "[unity][impact]") {
+    Effect effect = single([](Layer&) {});
+    IdGenerator ids(77);
+    Module m = makeModule(*Registry::builtin().findModule("impact"), ids.next());
+    *m.find("shake") = 0.3;
+    *m.find("flash") = 0.8;
+    effect.layers[0].modules.push_back(m);
+    const J root = describe(effect);
+    REQUIRE(root.contains("impacts"));
+    const J hit = root["impacts"][0];
+    const auto events = vfx::editor::impactEvents(effect);
+    REQUIRE(events.size() == 1);
+    CHECK(hit["time"].get<double>() == Catch::Approx(events[0].time));
+    CHECK(hit["shake"].get<double>() == Catch::Approx(0.3));
+    CHECK(hit["flash"].get<double>() == Catch::Approx(0.8));
+    CHECK(hit["flashBehind"] == true);
+    REQUIRE(hit["phases"].size() == 9);
+    CHECK(hit["phases"][4].get<double>() == Catch::Approx(events[0].phase[4]).margin(1e-6));
+    // No impact, no list.
+    CHECK_FALSE(describe(single([](Layer&) {})).contains("impacts"));
+    // The script is shipped and the importer uses it.
+    bool script = false, used = false;
+    for (const UnityFile& f : unityHelperSources()) {
+        script = script || (f.path == "Runtime/VFXForgeImpact.cs" && f.text.find("class VFXForgeImpact") != std::string::npos);
+        used = used || (f.path == "Editor/VFXForgeImporter.cs" && f.text.find("AddComponent<VFXForge.VFXForgeImpact>") != std::string::npos);
+    }
+    CHECK(script);
+    CHECK(used);
 }

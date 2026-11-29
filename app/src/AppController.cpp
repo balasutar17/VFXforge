@@ -838,6 +838,22 @@ void AppController::rebuildControls() {
         sound.insert(QStringLiteral("control"), -1);
         sound.insert(QStringLiteral("section"), advanced_ ? QStringLiteral("Sound") : QString());
         list.push_back(sound);
+        // And the camera: a shake and an impact flash when the layer hits.
+        if (advanced_) {
+            QVariantMap header;
+            header.insert(QStringLiteral("kind"), QStringLiteral("section"));
+            header.insert(QStringLiteral("label"), QStringLiteral("Camera Impact"));
+            header.insert(QStringLiteral("section"), QStringLiteral("Camera Impact"));
+            header.insert(QStringLiteral("control"), -1);
+            list.push_back(header);
+        }
+        QVariantMap impact;
+        impact.insert(QStringLiteral("kind"), QStringLiteral("impact"));
+        impact.insert(QStringLiteral("label"), QStringLiteral("Camera Impact"));
+        impact.insert(QStringLiteral("impact"), impactInfo());
+        impact.insert(QStringLiteral("control"), -1);
+        impact.insert(QStringLiteral("section"), advanced_ ? QStringLiteral("Camera Impact") : QString());
+        list.push_back(impact);
     }
     controls_ = std::move(list);
 }
@@ -1347,6 +1363,7 @@ void AppController::turnSelection(double degrees) {
 }
 
 void AppController::changed(Refresh what) {
+    impactsStale_ = true;  // an edit may have changed when the camera is hit
     if (what == Structure) {
         rebuildLayers();  // also keeps the selection on a layer that exists
         emit layersChanged();
@@ -2218,6 +2235,105 @@ void AppController::setSoundChoice(const QString& key, const QString& value) {
     const vfx::Id module = soundModuleId();
     if (module.valid() &&
         report(session_.set(vfx::Path::property(selectedLayerId(), module, utf8(key)), vfx::Value(utf8(value))))) {
+        changed(Values);
+    }
+}
+
+// ------------------------------------------------------- camera impact
+
+vfx::Id AppController::impactModuleId() const {
+    if (const vfx::Layer* layer = vfx::findLayer(session_.effect(), selectedLayerId())) {
+        for (const vfx::Module& m : layer->modules) {
+            if (m.type == "impact") {
+                return m.id;
+            }
+        }
+    }
+    return {};
+}
+
+QVariantMap AppController::impactInfo() const {
+    QVariantMap info;
+    info.insert(QStringLiteral("has"), false);
+    const vfx::Layer* layer = vfx::findLayer(session_.effect(), selectedLayerId());
+    const vfx::Module* m = layer ? vfx::findModule(*layer, impactModuleId()) : nullptr;
+    if (!m) {
+        return info;
+    }
+    info.insert(QStringLiteral("has"), true);
+    auto number = [&](const char* key, double fallback) {
+        const vfx::Value* v = m->find(key);
+        if (const auto* d = v ? std::get_if<double>(v) : nullptr) {
+            return *d;
+        }
+        if (const auto* i = v ? std::get_if<std::int64_t>(v) : nullptr) {
+            return static_cast<double>(*i);
+        }
+        return fallback;
+    };
+    for (const char* key : {"delay", "shake", "shakeTime", "shakeSpeed", "shakeTurn", "flash", "flashFrames"}) {
+        info.insert(QString::fromLatin1(key), number(key, 0.0));
+    }
+    auto choice = [&](const char* key, const char* fallback) {
+        const vfx::Value* v = m->find(key);
+        const auto* s = v ? std::get_if<std::string>(v) : nullptr;
+        return s ? text(*s) : QString::fromLatin1(fallback);
+    };
+    info.insert(QStringLiteral("play"), choice("play", "start"));
+    info.insert(QStringLiteral("flashPlace"), choice("flashPlace", "behind"));
+    const vfx::Value* c = m->find("flashColor");
+    const auto* color = c ? std::get_if<vfx::Color>(c) : nullptr;
+    info.insert(QStringLiteral("flashColor"),
+                color ? QColor::fromRgbF(static_cast<float>(std::clamp(vfx::editor::linearToSrgb(color->r), 0.0, 1.0)),
+                                         static_cast<float>(std::clamp(vfx::editor::linearToSrgb(color->g), 0.0, 1.0)),
+                                         static_cast<float>(std::clamp(vfx::editor::linearToSrgb(color->b), 0.0, 1.0)))
+                      : QColor(Qt::white));
+    return info;
+}
+
+void AppController::addImpact() {
+    if (report(session_.addImpact(selectedLayerId()))) {
+        changed(Structure);
+        say(QStringLiteral("The camera now shakes when this layer starts. Try a flash too."));
+    }
+}
+
+void AppController::clearImpact() {
+    if (report(session_.clearImpact(selectedLayerId()))) {
+        changed(Structure);
+    }
+}
+
+void AppController::setImpactNumber(const QString& key, double value) {
+    const vfx::Id module = impactModuleId();
+    const vfx::ModuleTypeDesc* desc = vfx::Registry::builtin().findModule("impact");
+    const vfx::PropertyDesc* p = desc ? desc->find(utf8(key)) : nullptr;
+    if (!module.valid() || !p || !std::isfinite(value)) {
+        return;
+    }
+    const double v = clampTo(*p, value);
+    const vfx::Value set = p->kind == vfx::ValueKind::Int ? vfx::Value(static_cast<std::int64_t>(std::llround(v)))
+                                                           : vfx::Value(v);
+    if (report(session_.set(vfx::Path::property(selectedLayerId(), module, utf8(key)), set))) {
+        changed(Values);
+    }
+}
+
+void AppController::setImpactChoice(const QString& key, const QString& value) {
+    const vfx::Id module = impactModuleId();
+    if (module.valid() &&
+        report(session_.set(vfx::Path::property(selectedLayerId(), module, utf8(key)), vfx::Value(utf8(value))))) {
+        changed(Values);
+    }
+}
+
+void AppController::setImpactColor(const QColor& color) {
+    const vfx::Id module = impactModuleId();
+    if (module.valid() &&
+        report(session_.set(vfx::Path::property(selectedLayerId(), module, "flashColor"),
+                            vfx::Value(vfx::Color{vfx::editor::srgbToLinear(color.redF()),
+                                                  vfx::editor::srgbToLinear(color.greenF()),
+                                                  vfx::editor::srgbToLinear(color.blueF()), 1.0})))) {
         changed(Values);
     }
 }
@@ -3745,8 +3861,10 @@ bool AppController::exportToUnreal(const QUrl& folder, int size, const QVariantM
     return true;
 }
 
+bool AppController::hasCameraImpact() const { return vfx::editor::hasImpact(session_.effect()); }
+
 bool AppController::exportFrames(const QUrl& folder, int size, bool transparent, bool sheet,
-                                 const QVariantMap& view) {
+                                 const QVariantMap& view, bool cameraImpacts) {
     const QString path = folder.toLocalFile();
     if (path.isEmpty()) {
         say(QStringLiteral("That is not a folder on this computer."), true);
@@ -3757,6 +3875,7 @@ bool AppController::exportFrames(const QUrl& folder, int size, bool transparent,
     options.framesPerSecond = session_.effect().frameRate;
     options.transparent = transparent;
     options.sheet = sheet;
+    options.cameraImpacts = cameraImpacts;
     options.images = &session_.images();
     options.view = viewFromMap(view);
 
@@ -3822,6 +3941,38 @@ void AppController::setTimeScale(double scale) {
     emit playbackChanged();
 }
 
+// ------------------------------------------------------- camera impacts
+
+void AppController::updateCameraKick() {
+    if (impactsStale_) {
+        impactEvents_ = vfx::editor::impactEvents(session_.effect());
+        impactsStale_ = false;
+    }
+    const vfx::editor::CameraKick kick =
+        vfx::editor::cameraKickAt(session_.effect(), impactEvents_, session_.clock().displayTime());
+    const bool same = kick.x == kick_.x && kick.y == kick_.y && kick.roll == kick_.roll &&
+                      kick.flash == kick_.flash && kick.flashBehind == kick_.flashBehind;
+    if (!same) {
+        kick_ = kick;
+        emit cameraKickChanged();
+    }
+}
+
+QVariantMap AppController::cameraKick() const {
+    QVariantMap m;
+    m.insert(QStringLiteral("x"), static_cast<double>(kick_.x));
+    m.insert(QStringLiteral("y"), static_cast<double>(kick_.y));
+    m.insert(QStringLiteral("roll"), static_cast<double>(kick_.roll));
+    m.insert(QStringLiteral("flash"), kick_.flash.a);
+    // Colours are kept in linear light; the screen wants them as shown.
+    m.insert(QStringLiteral("flashColor"),
+             QColor::fromRgbF(static_cast<float>(std::clamp(vfx::editor::linearToSrgb(kick_.flash.r), 0.0, 1.0)),
+                              static_cast<float>(std::clamp(vfx::editor::linearToSrgb(kick_.flash.g), 0.0, 1.0)),
+                              static_cast<float>(std::clamp(vfx::editor::linearToSrgb(kick_.flash.b), 0.0, 1.0))));
+    m.insert(QStringLiteral("flashBehind"), kick_.flashBehind);
+    return m;
+}
+
 void AppController::tick(double seconds) {
     if (!std::isfinite(seconds) || seconds < 0.0) {
         seconds = 0.0;
@@ -3866,6 +4017,7 @@ void AppController::tick(double seconds) {
         }
     }
 
+    updateCameraKick();
     const double time = session_.clock().displayTime();
     const int frame = static_cast<int>(session_.clock().displayFrame());
     const int particles = static_cast<int>(session_.particleCount());

@@ -17,6 +17,7 @@ add_library(vfx_editor STATIC
     src/Blend.cpp
     src/Budget.cpp
     src/Psd.cpp
+    src/Impact.cpp
     src/Frames.cpp
     src/Image.cpp
     src/MeshAnalysis.cpp
