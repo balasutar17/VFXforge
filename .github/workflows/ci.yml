@@ -453,10 +453,15 @@ jobs:
       - name: Build for the simulator
         run: |
           set -o pipefail
+          # Qt's ready-made iOS libraries hold the Intel simulator, not the
+          # Apple-silicon one (that would clash with the device's arm64), so
+          # the simulator app is Intel and runs through Rosetta.
+          lipo -info "$HOME/Qt/$QT_VERSION/ios/lib/libQt6Core.a" | tee "$OUT/qt-archs.txt"
           cmake --build build --config Debug --target vfxforge -- \
-            -sdk iphonesimulator -destination "generic/platform=iOS Simulator" ARCHS=arm64 \
+            -sdk iphonesimulator ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
-            2>&1 | tee "$OUT/build.txt" | grep -E "error|BUILD (SUCCEEDED|FAILED)" || true
+            > "$OUT/build.txt" 2>&1 || { grep -E "error|ld: " "$OUT/build.txt" | head -30; exit 1; }
+          grep -E "BUILD (SUCCEEDED|FAILED)" "$OUT/build.txt"
           APP="$(find build -name "VFX Forge.app" -path "*iphonesimulator*" | head -1)"
           test -n "$APP"
           echo "APP=$APP" >> "$GITHUB_ENV"
@@ -468,8 +473,10 @@ jobs:
           xcrun simctl list runtimes > "$OUT/runtimes.txt"
           TYPE="$(xcrun simctl list devicetypes -j | python3 -c '
           import json,sys
-          names=[d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if "iPad-Pro-11" in d["identifier"]]
-          print(sorted(names)[-1] if names else "")')"
+          names=[d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if "iPad-Pro-11-inch-M4" in d["identifier"]]
+          names=names or [d["identifier"] for d in json.load(open("/dev/null"))] if False else names
+          print(sorted(names)[0] if names else "")')"
+          test -n "$TYPE" || TYPE="$(xcrun simctl list devicetypes | grep -o "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11[^)]*" | head -1)"
           RUNTIME="$(xcrun simctl list runtimes -j | python3 -c '
           import json,sys
           r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]
