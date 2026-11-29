@@ -155,6 +155,34 @@ namespace VFXForge.EditorTools
                 Mesh pathMesh;
                 Material material = BuildLayer(system, layer, duration, loop, shader, layerAtlas, layerColumns, layerRows,
                                                picture, out trailMaterial, out pathMesh);
+                // Distortion: drawn by the distortion shader, which bends the
+                // scene behind instead of drawing a colour, before the other particles.
+                var distortInfo = Obj(Obj(layer, "render"), "distortion");
+                if (distortInfo != null && material != null)
+                {
+                    ctx.DependsOnArtifact(DistortionShaderPath);
+                    Shader bender = AssetDatabase.LoadAssetAtPath<Shader>(DistortionShaderPath);
+                    if (bender == null)
+                        bender = Shader.Find("VFX Forge/Distortion");
+                    if (bender == null)
+                    {
+                        ctx.LogImportWarning("The VFX Forge distortion shader is missing from Assets/VFXForge/Shaders, so \"" + child.name + "\" draws as an ordinary layer. Export from VFX Forge again to restore it.");
+                    }
+                    else
+                    {
+                        var bent = new Material(bender) { name = material.name + " (distortion)" };
+                        bent.SetTexture("_MainTex", material.GetTexture("_MainTex"));
+                        foreach (var key in new[] { "_Shape", "_Columns", "_Rows", "_Picture", "_MotionAxis" })
+                            bent.SetFloat(key, material.GetFloat(key));
+                        bent.SetFloat("_Distortion", (float)Num(distortInfo, "strength", 0.8));
+                        bent.SetFloat("_Lens", Bool(distortInfo, "lens", false) ? 1f : 0f);
+                        var bendRenderer = system.GetComponent<ParticleSystemRenderer>();
+                        bendRenderer.sharedMaterial = bent;
+                        bendRenderer.sortingOrder -= 10000;  // before the effect's other particles
+                        material = bent;
+                        TurnOnOpaqueTexture();
+                    }
+                }
                 if (pathMesh != null)
                     ctx.AddObjectToAsset("path " + i, pathMesh);
                 // An outline's random directions go into depth as well; a flat effect keeps them flat.
@@ -318,6 +346,29 @@ namespace VFXForge.EditorTools
         }
 
         const string ModelShaderPath = "Assets/VFXForge/Shaders/VFXForgeModel.shader";
+        const string DistortionShaderPath = "Assets/VFXForge/Shaders/VFXForgeDistortion.shader";
+
+        // URP gives shaders the scene behind only when its Opaque Texture is on.
+        // Turned on once, in the pipeline asset in use, after the import.
+        static void TurnOnOpaqueTexture()
+        {
+            var pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            if (pipeline == null)
+                return;
+            var property = pipeline.GetType().GetProperty("supportsCameraOpaqueTexture");
+            if (property == null || !property.CanWrite || property.PropertyType != typeof(bool))
+                return;
+            if ((bool)property.GetValue(pipeline))
+                return;
+            EditorApplication.delayCall += () =>
+            {
+                if (pipeline == null || (bool)property.GetValue(pipeline))
+                    return;
+                property.SetValue(pipeline, true);
+                EditorUtility.SetDirty(pipeline);
+                Debug.Log("VFX Forge turned on the Opaque Texture in " + pipeline.name + ", so distortion layers can bend the scene behind them.");
+            };
+        }
 
         static void AddModel(AssetImportContext ctx, GameObject top, string path)
         {

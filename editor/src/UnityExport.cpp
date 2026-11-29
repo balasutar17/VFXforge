@@ -1086,6 +1086,14 @@ J layerJson(const Effect& effect, const Layer& layer, int order,
         dissolve["edge"] = round6(e.dissolveEdge);
         render["dissolve"] = std::move(dissolve);
     }
+    if (e.distortion > 0.0f) {
+        // Drawn by the VFX Forge distortion shader: it bends the scene
+        // behind it instead of drawing a colour.
+        J distortion = J::object();
+        distortion["strength"] = round6(e.distortion);
+        distortion["lens"] = e.distortionLens;
+        render["distortion"] = std::move(distortion);
+    }
     render["additive"] = unityBlend == BlendMode::Additive;
     render["glow"] = round6(glow);
     render["order"] = order;

@@ -12,6 +12,10 @@
 #include "vfx/editor/Picture.h"
 #include "vfx/editor/Presets.h"
 #include "vfx/editor/SpriteMesh.h"
+#include "vfx/editor/UnityExport.h"
+#include "vfx/editor/UnityFiles.h"
+
+#include <nlohmann/json.hpp>
 
 using namespace vfx;
 using namespace vfx::editor;
@@ -127,4 +131,30 @@ TEST_CASE("the haze ripples move with time", "[distortion]") {
     CHECK(std::abs(ax - bx) + std::abs(ay - by) > 0.05f);
     CHECK(std::abs(ax) <= 1.0f);
     CHECK(std::abs(ay) <= 1.0f);
+}
+
+TEST_CASE("distortion layers reach Unity for the distortion shader", "[distortion][unity]") {
+    IdGenerator ids(3);
+    const IdSource newId = [&ids]() { return ids.next(); };
+    const Effect effect = makePreset("fire-blast", newId).value();
+    const auto root = nlohmann::json::parse(unityDescription(effect));
+    bool haze = false, lens = false;
+    for (const auto& layer : root["layers"]) {
+        if (!layer["render"].contains("distortion")) {
+            continue;
+        }
+        const auto& d = layer["render"]["distortion"];
+        CHECK(d["strength"].get<double>() > 0.0);
+        (d["lens"].get<bool>() ? lens : haze) = true;
+    }
+    CHECK(haze);
+    CHECK(lens);
+    bool shader = false, used = false;
+    for (const UnityFile& f : unityHelperSources()) {
+        shader = shader || (f.path == "Shaders/VFXForgeDistortion.shader" && f.text.find("_CameraOpaqueTexture") != std::string::npos &&
+                            f.text.find("GrabPass") != std::string::npos);
+        used = used || (f.path == "Editor/VFXForgeImporter.cs" && f.text.find("VFXForgeDistortion.shader") != std::string::npos);
+    }
+    CHECK(shader);
+    CHECK(used);
 }

@@ -1057,6 +1057,10 @@ Effect groundSlam(const IdSource& id) {
     add(e, Make(id, "Chips").burst(16).rect(2.2, 0.3).life(0.5, 0.9).speed(3.0, 7.0).aim(90, 50)
                .size(0.1, 0.24).turn(0, 360).color(0xe8cfa4).gravity(0, -12).spin(-400, 400)
                .fade({{0, 1}, {0.8, 1}, {1, 0}}).look("shard"));
+    // The ground's shock bending the air above it.
+    add(e, Make(id, "Shock ripple").burst(1).life(0.5, 0.5).speed(0, 0).size(9.0, 9.0).gravity(0, 0)
+               .sizeOver({{0, 0.12}, {0.35, 0.75}, {1, 1.0}}).fade({{0, 1}, {0.5, 0.6}, {1, 0}})
+               .look("softring").distort(0.7, true).lieFlat(tilt));
     return e;
 }
 
@@ -1746,6 +1750,12 @@ Effect explosion3d(const IdSource& id) {
                .flatOnPlane());
     add(e, Make(id, "Scorch").burst(1).life(2.0, 2.0).speed(0, 0).size(3.0, 3.0).color(0x1a1412, 0.85).gravity(0, 0)
                .fade({{0, 0}, {0.05, 1}, {0.75, 1}, {1, 0}}).look("crack").ground().flatOnPlane());
+    // The air bending: a ripple out from the blast, and heat rising after.
+    add(e, Make(id, "Shock ripple").burst(1).at3(0, 1.0, 0).life(0.4, 0.4).speed(0, 0).size(5.5, 5.5).gravity(0, 0)
+               .sizeOver({{0, 0.15}, {1, 1.0, true}}).fade({{0, 1}, {0.5, 0.7}, {1, 0}}).look("softring").distort(0.8, true));
+    add(e, Make(id, "Heat haze").burst(8, 0.1).sphere(0.5).at3(0, 1.3, 0).life(1.0, 1.5).speed(0.4, 1.0)
+               .toward(0, 1, 0, 30).size(1.6, 2.4).gravity(0, 0.6).drag(1.0).sizeOver({{0, 0.6}, {1, 1.3}})
+               .fade({{0, 0}, {0.25, 1}, {1, 0}}).distort(0.8));
     return e;
 }
 
