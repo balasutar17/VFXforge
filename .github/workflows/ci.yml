@@ -415,6 +415,16 @@ jobs:
           du -sh "$APP" | tee -a "$OUT/build.txt"
           lipo -info "$APP/VFX Forge" | tee -a "$OUT/build.txt"
           plutil -p "$APP/Info.plist" | tee -a "$OUT/build.txt"
+          # Unsigned: signed on the artist's Mac by Xcode with their own Apple ID
+          # (ios/install: the "VFX Forge iPad" Xcode project) and installed by cable.
+          mkdir -p package-ios
+          (cd "$(dirname "$APP")" && zip -qry "$GITHUB_WORKSPACE/package-ios/VFX-Forge-iPad-unsigned.zip" "VFX Forge.app")
+          ls -la package-ios
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-ios
+          path: package-ios
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -586,6 +596,7 @@ jobs:
             artifacts/package-mac/VFX-Forge-mac.dmg \
             artifacts/package-windows/VFX-Forge-windows.zip \
             artifacts/package-photoshop/VFX-Forge-Link.ccx \
+            artifacts/package-ios/VFX-Forge-iPad-unsigned.zip \
             --target "$GITHUB_SHA" --prerelease \
             --title "VFX Forge, latest build" \
             --notes "Built automatically from commit ${GITHUB_SHA}. Mac: open the .dmg and drag VFX Forge to Applications. Windows: unzip and run VFX Forge.exe. Photoshop panel: double-click VFX-Forge-Link.ccx."
