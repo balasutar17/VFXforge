@@ -130,6 +130,9 @@ J effectToJson(const Effect& e) {
     root["duration"] = e.duration;
     root["loop"] = e.loop;
     root["frameRate"] = e.frameRate;
+    if (e.motionBlur != 0.5) {
+        root["motionBlur"] = e.motionBlur;  // written only when not the usual half frame
+    }
     if (e.target.id.valid()) {
         root["target"] = formatId('a', e.target.id);
         root["targetWidth"] = e.targetWidth;
@@ -687,6 +690,7 @@ struct Loader {
         e.duration = fieldAs<double>(root, fields, "duration", where);
         e.loop = fieldAs<std::string>(root, fields, "loop", where);
         e.frameRate = fieldAs<double>(root, fields, "frameRate", where);
+        e.motionBlur = fieldAs<double>(root, fields, "motionBlur", where);
         e.target = fieldAs<AssetRef>(root, fields, "target", where);
         e.targetWidth = fieldAs<double>(root, fields, "targetWidth", where);
         e.targetPosition = fieldAs<Vec3>(root, fields, "targetPosition", where);
@@ -743,7 +747,7 @@ struct Loader {
         }
 
         e.extra = extras(root, {"format", "formatVersion", "id", "name", "space", "seed",
-                                "duration", "loop", "frameRate", "target", "targetWidth", "targetPosition",
+                                "duration", "loop", "frameRate", "motionBlur", "target", "targetWidth", "targetPosition",
                                 "assets", "layers"});
         return e;
     }

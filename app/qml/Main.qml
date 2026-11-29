@@ -501,6 +501,25 @@ ApplicationWindow {
                             Text { text: "Frames per second"; color: theme.dim; font.pixelSize: theme.fontSize; Layout.fillWidth: true }
                             VNumberField { value: app.frameRate; decimals: 0; onEdited: function(v) { app.setFrameRate(v) } }
 
+                            // How long the camera's shutter stays open: fast
+                            // particles smear the way they move. 50% is film.
+                            Text {
+                                text: "Motion blur (%)"
+                                color: theme.dim
+                                font.pixelSize: theme.fontSize
+                                Layout.fillWidth: true
+                                ToolTip.visible: blurTip.hovered
+                                ToolTip.delay: 500
+                                ToolTip.text: "How long the shutter stays open each frame. 50 is a film camera's; 0 is none. Fast sparks and debris smear the way they move."
+                                HoverHandler { id: blurTip }
+                            }
+                            VNumberField {
+                                objectName: "motionBlurField"
+                                value: Math.round(app.motionBlur * 100)
+                                decimals: 0
+                                onEdited: function(v) { app.setMotionBlur(v / 100) }
+                            }
+
                             Text { text: "Variation number"; color: theme.dim; font.pixelSize: theme.fontSize; Layout.fillWidth: true }
                             VNumberField { value: app.seed; decimals: 0; onEdited: function(v) { app.setSeed(v) } }
                         }

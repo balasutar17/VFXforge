@@ -259,7 +259,8 @@ TEST_CASE("streaks become stretched billboards", "[unity][render]") {
     const J root = describe(preset("fire-blast"));
     const J sparks = layerNamed(root, "Sparks")["render"];
     CHECK(sparks["mode"] == "stretched");
-    CHECK(sparks["velocityScale"].get<double>() == Catch::Approx(0.045));
+    // The streak's own 0.045 s of travel, and the motion blur's half frame at 30 fps.
+    CHECK(sparks["velocityScale"].get<double>() == Catch::Approx(0.045 + 0.5 / 30.0));
     CHECK(sparks["lengthScale"] == 1.0);
     CHECK(sparks["shapeName"] == "streak");
     CHECK(sparks["additive"] == true);
@@ -267,6 +268,28 @@ TEST_CASE("streaks become stretched billboards", "[unity][render]") {
     CHECK(smoke["mode"] == "billboard");
     CHECK(smoke["additive"] == false);
     CHECK(smoke["shapeName"] == "smoke");
+}
+
+TEST_CASE("motion blur reaches Unity as streaks on round particles, and nothing else", "[unity][render][motion-blur]") {
+    Effect blurred = preset("fire-blast");
+    CHECK(describe(blurred)["motionBlur"].get<double>() == Catch::Approx(0.5));
+    // A round particle (the soft dot) is drawn as a streak the blur's length.
+    Effect dots = single([](Layer&) {});
+    dots.frameRate = 24.0;
+    const J dot = describe(dots)["layers"][0]["render"];
+    CHECK(dot["mode"] == "stretched");
+    CHECK(dot["velocityScale"].get<double>() == Catch::Approx(0.5 / 24.0).margin(1e-6));
+    CHECK(dot["lengthScale"] == 1.0);
+    CHECK(dot["blurOnly"] == true);
+    // With no blur it is an ordinary billboard again.
+    dots.motionBlur = 0.0;
+    CHECK(describe(dots)["layers"][0]["render"]["mode"] == "billboard");
+    CHECK(describe(dots)["motionBlur"].get<double>() == 0.0);
+    // A shape that would turn with its way of travel stays a billboard.
+    Effect stars = single([](Layer& layer) { put(layer, "sprite", "shape", Value(std::string("star"))); });
+    CHECK(describe(stars)["layers"][0]["render"]["mode"] == "billboard");
+    // Smoke puffs turn, and a streak in Unity cannot: they stay billboards.
+    CHECK(layerNamed(describe(blurred), "Smoke")["render"]["mode"] == "billboard");
 }
 
 TEST_CASE("a layer lying flat tells Unity how far it leans", "[unity][render]") {

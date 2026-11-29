@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -95,6 +96,7 @@ struct RenderBatch {
 
     std::uint32_t first = 0;
     std::uint32_t count = 0;
+    bool blurCopies = false;  // motion-blur copies of the next batch's particles, not particles
 };
 
 // Everything needed to draw one moment of an effect. The renderer reads this
@@ -104,11 +106,33 @@ struct RenderFrame {
     std::int64_t step = 0;
     double time = 0;
     bool flat = true;
+    // Motion blur: seconds the shutter is open. Each moving particle is drawn
+    // smeared over this much of its travel (see addMotionBlur). 0 for none.
+    float shutter = 0;
     std::vector<SpriteInstance> instances;  // oldest particle first within a batch
     std::vector<RenderBatch> batches;       // in layer stack order
 };
 
 std::uint64_t hashFrame(const RenderFrame& frame);
+
+// Motion blur, as a camera's shutter makes it: every particle that moves far
+// enough while the shutter is open is drawn as several fainter copies along
+// its path, centred on where it is, so the copies together look like one
+// smear. Copies go into their own batch, drawn just before the particles'
+// own, and never draw trails. A held layer (drawn on twos and the like) is
+// left sharp, as is a frame whose shutter is 0. Writes into `out`; reuse it
+// from frame to frame and nothing is allocated once it has grown.
+//
+// pixelsPerUnit, when given, says how many pixels a unit is where a particle
+// is drawn, so copies can be laid about a pixel and a half apart and a
+// crisp shape smears smoothly. Without it they are laid by the particle's size.
+void addMotionBlur(const RenderFrame& frame, RenderFrame& out,
+                   const std::function<float(const SpriteInstance&)>& pixelsPerUnit = {});
+
+// How many copies a particle is drawn as: 1 (none) when it hardly moves
+// while the shutter is open, at most 31, always odd so that the middle copy
+// is the particle itself. pixelsPerUnit 0 lays them by the particle's size.
+int motionBlurSamples(const SpriteInstance& p, float shutter, float pixelsPerUnit = 0.0f);
 
 struct EmitterStats {
     Id layer;

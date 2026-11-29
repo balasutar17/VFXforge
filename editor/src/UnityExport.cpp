@@ -999,10 +999,25 @@ J layerJson(const Effect& effect, const Layer& layer, int order,
     // ---- drawing
     J render = J::object();
     const bool onPlane = !e.flat && e.facing == Facing::Plane;
+    // Motion blur. Unity's particles cannot blur, but a streak can grow by
+    // the shutter's share of its speed, which is what the blur draws. That
+    // suits streaks, and round particles that look the same whichever way
+    // they point; any other shape stays sharp in Unity.
+    const double shutter = e.hold > 0.0f ? 0.0 : shutterSeconds(effect);
+    const bool round = !e.texture.valid() && e.shapeEdit == ShapeEdit{} &&
+                       (e.spriteShape == SpriteShape::Soft || e.spriteShape == SpriteShape::Disc ||
+                        e.spriteShape == SpriteShape::Orb || e.spriteShape == SpriteShape::Bubble);
+    // (Not smoke: a streak in Unity cannot spin, and smoke puffs turn.)
+    const bool blurAsStreak = shutter > 0.0 && round && !onPlane && !(e.flat && e.tilt > 0.0f);
     if (e.alongMotion && !onPlane) {
         render["mode"] = "stretched";
-        render["velocityScale"] = round6(e.stretch);
+        render["velocityScale"] = round6(e.stretch + shutter);
         render["lengthScale"] = round6(streakLength);
+    } else if (blurAsStreak) {
+        render["mode"] = "stretched";
+        render["velocityScale"] = round6(shutter);
+        render["lengthScale"] = 1.0;
+        render["blurOnly"] = true;  // round, so pointing along its way changes nothing but the blur
     } else {
         render["mode"] = onPlane ? "plane" : "billboard";
         if (e.flat && e.tilt > 0.0f) {
@@ -1271,6 +1286,7 @@ std::string unityDescription(const Effect& effect, const std::vector<UnityPictur
     root["duration"] = round6(effect.duration);
     root["loop"] = effect.loop == "loop";
     root["frameRate"] = round6(effect.frameRate);
+    root["motionBlur"] = round6(std::clamp(effect.motionBlur, 0.0, 1.0));
     J atlas = J::object();
     atlas["columns"] = kAtlasColumns;
     atlas["rows"] = kAtlasRows;

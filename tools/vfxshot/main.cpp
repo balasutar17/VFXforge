@@ -32,7 +32,8 @@ const char* kUsage =
     "  vfxshot preset <id> <out.png> [--time s] [--size WxH]\n"
     "      Any command that draws an effect also takes --model <file.obj|.glb|.gltf|dummy>\n"
     "      and --place x,y,z,turn,height to draw it on a model, and --orbit yaw,pitch\n"
-    "      to see a 3D effect from another side.\n"
+    "      to see a 3D effect from another side, and --blur share to draw with that much\n"
+    "      motion blur (a share of a frame; 0 for none) in place of the effect's own.\n"
     "      Draw one preset at one moment.\n"
     "  vfxshot sheet <out.png> [--category name] [--cell WxH]\n"
     "      Draw every preset (or one category) at four moments, one row each.\n"
@@ -76,12 +77,17 @@ ModelPlace gPlace;
 // Where a 3D effect is seen from (--orbit yaw,pitch).
 float gYaw = 30.0f, gPitch = 15.0f;
 bool gPitchGiven = false;  // --orbit was on the command line
+// Motion blur in place of the effect's own (--blur share of a frame; -1 keeps the effect's).
+double gBlur = -1.0;
 
 Picture draw(const Effect& effect, double time, const View& view) {
     Simulation simulation(compileEffect(effect));
     simulation.seek(static_cast<std::int64_t>(time / kSimulationStep + 0.5));
     RenderFrame frame;
     simulation.extract(frame);
+    if (gBlur >= 0.0) {
+        frame.shutter = static_cast<float>(gBlur / (effect.frameRate > 0.0 ? effect.frameRate : 30.0));
+    }
     SpriteMesh mesh;
     if (gModel) {
         const ModelPicture model = drawModel(*gModel, gPlace, view, frame.flat, static_cast<int>(view.width),
@@ -142,6 +148,7 @@ int main(int argc, char** argv) {
         postFx().bloom = static_cast<float>(std::atof(b.c_str()));
         postFx().shoulder = postFx().bloom > 0 ? 1.0f : 0.0f;
     }
+    gBlur = std::atof(option(args, "--blur", "-1").c_str());
     const std::string orbit = option(args, "--orbit", "30,15");
     gPitchGiven = orbit != "30,15";
     if (std::sscanf(orbit.c_str(), "%f,%f", &gYaw, &gPitch) != 2) {

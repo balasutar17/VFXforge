@@ -87,9 +87,11 @@ struct SpriteMesh {
     std::vector<std::uint32_t> indices;  // six per particle
     std::vector<SpriteRun> runs;         // covering every index, in order
     std::uint32_t drawn = 0;             // particles that made it on screen
+    RenderFrame blurred;                 // scratch: the frame with its motion blur
 };
 
-// Rebuilds the mesh from a frame. Reuse one mesh object from frame to frame
+// Rebuilds the mesh from a frame, with the frame's motion blur (see
+// addMotionBlur) when its shutter is open. Reuse one mesh object from frame to frame
 // and no memory is allocated once it has grown to size. A layer whose
 // picture is not in images (or with no images given) draws its Shape instead.
 // Every corner carries its depth, so whatever draws the mesh can hide what

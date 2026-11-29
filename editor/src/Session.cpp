@@ -1558,6 +1558,9 @@ Status Session::applyEffect(const Effect& next, std::string stepName, const std:
     if (next.frameRate != effect().frameRate) {
         steps.push_back(std::make_unique<SetPropertyCommand>(Path::effect("frameRate"), Value(next.frameRate)));
     }
+    if (next.motionBlur != effect().motionBlur) {
+        steps.push_back(std::make_unique<SetPropertyCommand>(Path::effect("motionBlur"), Value(next.motionBlur)));
+    }
     Status pushed = state_->commands.push(std::make_unique<CompositeCommand>(std::move(stepName), std::move(steps)));
     if (pushed) {
         images_.retryFailed();

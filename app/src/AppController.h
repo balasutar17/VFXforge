@@ -57,6 +57,7 @@ class AppController : public QObject {
     Q_PROPERTY(int selectionCount READ selectionCount NOTIFY layersChanged)
     Q_PROPERTY(double duration READ duration NOTIFY documentChanged)
     Q_PROPERTY(double frameRate READ frameRate NOTIFY documentChanged)
+    Q_PROPERTY(double motionBlur READ motionBlur NOTIFY documentChanged)
     Q_PROPERTY(int frameCount READ frameCount NOTIFY documentChanged)
     Q_PROPERTY(double seed READ seed NOTIFY documentChanged)
 
@@ -172,6 +173,8 @@ public:
     bool loop() const;
     double duration() const;
     double frameRate() const;
+    double motionBlur() const;
+    Q_INVOKABLE void setMotionBlur(double share);
     int frameCount() const;
     double seed() const;
 

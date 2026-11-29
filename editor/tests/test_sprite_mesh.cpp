@@ -315,8 +315,18 @@ TEST_CASE("a whole frame from a session turns into a mesh", "[mesh][session]") {
     buildSpriteMesh(s.frame(), view, mesh);
     CHECK(mesh.drawn > 20);
     CHECK(mesh.drawn <= s.particleCount());
-    CHECK(mesh.vertices.size() == mesh.drawn * 4u);
-    CHECK(mesh.indices.size() == mesh.drawn * 6u);
+    // Four corners and six indices a particle, and as many again for each
+    // copy drawn for motion blur.
+    CHECK(mesh.vertices.size() >= mesh.drawn * 4u);
+    CHECK(mesh.vertices.size() % 4u == 0);
+    CHECK(mesh.indices.size() * 4u == mesh.vertices.size() * 6u);
+    SpriteMesh sharp;
+    RenderFrame noBlur = s.frame();
+    noBlur.shutter = 0.0f;
+    buildSpriteMesh(noBlur, view, sharp);
+    CHECK(sharp.drawn == mesh.drawn);
+    CHECK(sharp.vertices.size() == sharp.drawn * 4u);
+    CHECK(sharp.indices.size() == sharp.drawn * 6u);
     for (std::uint32_t index : mesh.indices) {
         REQUIRE(index < mesh.vertices.size());
     }
@@ -659,4 +669,79 @@ TEST_CASE("in 3D, a flat sprite on a ground layer lies on the floor", "[mesh][ca
     // more, as its near edge is closer); from straight above, it is square.
     CHECK(aspect(30) == Catch::Approx(0.55f).margin(0.08f));
     CHECK(aspect(89) == Catch::Approx(1.0f).margin(0.05f));
+}
+
+TEST_CASE("motion blur smears a fast particle along its path and leaves a slow one", "[mesh][motion-blur]") {
+    auto frameWith = [](float vx, BlendMode blend) {
+        RenderFrame f;
+        f.flat = true;
+        f.shutter = 0.5f / 30.0f;
+        SpriteInstance p;
+        p.size = 0.2f;
+        p.vx = vx;
+        p.a = 0.8f;
+        f.instances.push_back(p);
+        RenderBatch b;
+        b.blend = blend;
+        b.count = 1;
+        b.trail = 0.5f;
+        f.batches.push_back(b);
+        return f;
+    };
+    // Slow: no copies.
+    RenderFrame slow = frameWith(0.5f, BlendMode::Alpha);
+    CHECK(motionBlurSamples(slow.instances[0], slow.shutter) == 1);
+    RenderFrame out;
+    addMotionBlur(slow, out);
+    CHECK(out.instances.size() == 1);
+    CHECK(out.instances[0].a == 0.8f);
+
+    // Fast: 12 units a second for 1/60 s is 0.2 units, a whole size.
+    RenderFrame fast = frameWith(12.0f, BlendMode::Alpha);
+    const int samples = motionBlurSamples(fast.instances[0], fast.shutter);
+    CHECK(samples >= 3);
+    CHECK(samples % 2 == 1);
+    addMotionBlur(fast, out);
+    REQUIRE(out.batches.size() == 2);
+    CHECK(out.batches[0].blurCopies);
+    CHECK(out.batches[0].trail == 0.0f);   // copies never draw trails
+    CHECK(out.batches[1].trail == 0.5f);   // the particle keeps its own
+    CHECK(out.instances.size() == static_cast<std::size_t>(samples));
+    float lo = 1e9f, hi = -1e9f;
+    for (const auto& c : out.instances) {
+        lo = std::min(lo, c.x);
+        hi = std::max(hi, c.x);
+    }
+    CHECK(lo == Catch::Approx(-0.1f));
+    CHECK(hi == Catch::Approx(0.1f));
+    // Laid over each other, the copies cover as much as the particle did.
+    const float a = out.instances[0].a;
+    CHECK(1.0f - std::pow(1.0f - a, static_cast<float>(samples)) == Catch::Approx(0.8f).margin(1e-4));
+
+    // Light adds up: the copies share the particle's strength.
+    RenderFrame light = frameWith(12.0f, BlendMode::Additive);
+    addMotionBlur(light, out);
+    float total = 0;
+    for (const auto& c : out.instances) {
+        total += c.a;
+    }
+    CHECK(total == Catch::Approx(0.8f));
+
+    // A held layer (on twos) stays sharp.
+    RenderFrame held = frameWith(12.0f, BlendMode::Alpha);
+    held.batches[0].hold = 12.0f;
+    addMotionBlur(held, out);
+    CHECK(out.instances.size() == 1);
+
+    // And the mesh counts particles, not copies.
+    SpriteMesh mesh;
+    View view;
+    buildSpriteMesh(fast, view, mesh);
+    CHECK(mesh.drawn == 1);
+    CHECK(mesh.vertices.size() > 4u);  // copies, laid by pixels on screen
+    CHECK(mesh.vertices.size() % 4u == 0);
+    // On screen the copies are laid about a pixel and a half apart.
+    CHECK(motionBlurSamples(fast.instances[0], fast.shutter, 100.0f) == 15);  // 20 pixels of travel
+    CHECK(motionBlurSamples(fast.instances[0], fast.shutter, 5.0f) == 1);     // 1 pixel: no blur
+    CHECK(motionBlurSamples(fast.instances[0], fast.shutter, 10000.0f) == 31);
 }

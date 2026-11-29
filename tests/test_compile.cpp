@@ -400,12 +400,21 @@ TEST_CASE("Editing a document recompiles only the layers that changed") {
         (void)live.current();
         CHECK(live.layersCompiled() == 3);
     }
-    SECTION("names and the frame rate do not reach the simulation") {
+    SECTION("names do not reach the simulation") {
         REQUIRE(stack.push(set(Path::effect("name"), Value(std::string("New")))).ok());
-        REQUIRE(stack.push(set(Path::effect("frameRate"), Value(24.0))).ok());
         REQUIRE(stack.push(set(Path::layerField(document.effect().layers[0].id, "name"),
                                Value(std::string("Renamed")))).ok());
         CHECK(live.current() == first);
+        CHECK(live.layersCompiled() == 2);
+    }
+    SECTION("the frame rate and motion blur change the shutter, and no layer") {
+        REQUIRE(stack.push(set(Path::effect("frameRate"), Value(24.0))).ok());
+        auto at24 = live.current();
+        CHECK(at24 != first);
+        CHECK(at24->shutter == Catch::Approx(0.5 / 24.0));
+        CHECK(at24->emitters[0] == first->emitters[0]);
+        REQUIRE(stack.push(set(Path::effect("motionBlur"), Value(0.0))).ok());
+        CHECK(live.current()->shutter == 0.0);
         CHECK(live.layersCompiled() == 2);
     }
     SECTION("the seed, duration, loop mode and space affect every layer") {

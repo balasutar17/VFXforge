@@ -1,5 +1,6 @@
 #include "vfx/Simulation.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <memory>
@@ -1083,6 +1084,7 @@ void Simulation::extract(RenderFrame& frame) const {
     frame.step = step_;
     frame.time = time();
     frame.flat = program_->flat;
+    frame.shutter = static_cast<float>(program_->shutter);
     frame.batches.clear();
 
     // A held layer is drawn from the particles kept when its current

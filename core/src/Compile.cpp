@@ -787,6 +787,12 @@ std::shared_ptr<const EmitterProgram> compileLayer(const Effect& effect, const L
     return e;
 }
 
+double shutterSeconds(const Effect& effect) {
+    const double share = std::clamp(effect.motionBlur, 0.0, 1.0);
+    const double rate = effect.frameRate > 0.0 ? effect.frameRate : 30.0;
+    return std::isfinite(share) ? share / rate : 0.0;
+}
+
 std::shared_ptr<const Program> compileEffect(const Effect& effect) {
     auto program = std::make_shared<Program>();
     program->seed = static_cast<std::uint64_t>(effect.seed);
@@ -794,6 +800,7 @@ std::shared_ptr<const Program> compileEffect(const Effect& effect) {
     program->loop = effect.loop == "loop";
     program->flat = effect.space != "3d";
     program->step = kSimulationStep;
+    program->shutter = shutterSeconds(effect);
     for (const auto& layer : effect.layers) {
         if (layer.enabled) {
             program->emitters.push_back(compileLayer(effect, layer));
@@ -820,6 +827,8 @@ void LiveProgram::onChange(const Change& change) {
                     change.field == "loop" || change.field == "space") {
                     allDirty_ = true;
                     stale_ = true;
+                } else if (change.field == "motionBlur" || change.field == "frameRate") {
+                    stale_ = true;  // the shutter only: the layers stay as they are
                 }
             } else if (!change.module.valid() && change.field == "name") {
                 // Renaming a layer changes nothing that is simulated.
@@ -856,6 +865,7 @@ std::shared_ptr<const Program> LiveProgram::current() {
     next->loop = effect.loop == "loop";
     next->flat = effect.space != "3d";
     next->step = kSimulationStep;
+    next->shutter = shutterSeconds(effect);
 
     for (const auto& layer : effect.layers) {
         if (!layer.enabled) {

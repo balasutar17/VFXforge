@@ -349,6 +349,9 @@ struct Program {
     bool loop = true;
     bool flat = true;
     double step = kSimulationStep;
+    // Motion blur: seconds the shutter stays open each frame (the effect's
+    // Motion Blur share of one frame at its frame rate). 0 for none.
+    double shutter = 0;
 
     // Enabled layers only, in stack order.
     std::vector<std::shared_ptr<const EmitterProgram>> emitters;
@@ -364,6 +367,8 @@ std::int64_t heldDrawing(const EmitterProgram& e, std::int64_t step);
 
 std::shared_ptr<const EmitterProgram> compileLayer(const Effect& effect, const Layer& layer, int depth = 0);
 std::shared_ptr<const Program> compileEffect(const Effect& effect);
+// The seconds the shutter stays open each frame, for motion blur.
+double shutterSeconds(const Effect& effect);
 
 // Keeps a program in step with a document while it is being edited.
 //

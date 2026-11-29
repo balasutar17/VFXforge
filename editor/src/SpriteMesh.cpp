@@ -187,8 +187,27 @@ bool projectPoint(const View& view, bool flat, float x, float y, float z, float&
     return project(makeCamera(view, flat), x, y, flat ? 0.0f : z, px, py, scale);
 }
 
+namespace {
+void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, const ImageSet* images);
+}
+
 void buildSpriteMesh(const RenderFrame& frame, const View& view, SpriteMesh& mesh,
                      const ImageSet* images) {
+    if (frame.shutter > 0.0f && &frame != &mesh.blurred && view.width > 0.0f && view.height > 0.0f) {
+        const Camera camera = makeCamera(view, frame.flat);
+        addMotionBlur(frame, mesh.blurred, [&](const SpriteInstance& p) {
+            float px = 0, py = 0, scale = 0;
+            return project(camera, p.x, p.y, frame.flat ? 0.0f : p.z, px, py, scale) ? scale : 0.0f;
+        });
+        buildSharp(mesh.blurred, view, mesh, images);
+    } else {
+        buildSharp(frame, view, mesh, images);
+    }
+}
+
+namespace {
+
+void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, const ImageSet* images) {
     mesh.vertices.clear();
     mesh.indices.clear();
     mesh.runs.clear();
@@ -435,7 +454,9 @@ void buildSpriteMesh(const RenderFrame& frame, const View& view, SpriteMesh& mes
                     }
                 }
             }
-            ++mesh.drawn;
+            if (!batch.blurCopies) {
+                ++mesh.drawn;  // copies made for motion blur are not particles
+            }
         }
 
         const auto runEnd = static_cast<std::uint32_t>(mesh.indices.size());
@@ -457,5 +478,7 @@ void buildSpriteMesh(const RenderFrame& frame, const View& view, SpriteMesh& mes
         }
     }
 }
+
+}  // namespace
 
 }  // namespace vfx::editor

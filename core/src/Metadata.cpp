@@ -550,6 +550,10 @@ Registry::Registry() {
         P("loop", "Loop", ValueKind::Enum, text("loop")).options({"once", "loop"}),
         P("frameRate", "Frame Rate", ValueKind::Float, num(30.0))
             .unit("frames per second").range(1, 240).ui(12, 60),
+        P("motionBlur", "Motion Blur", ValueKind::Float, num(0.5))
+            .range(0, 1).ui(0, 1)
+            .help("How long the shutter stays open each frame: 0.5 is a film camera's, 0 is none. "
+                  "Fast particles smear along the way they move."),
         P("target", "Target", ValueKind::Asset, AssetRef{})
             .help("The picture the effect is made for: layers set to Fit to target follow its silhouette."),
         P("targetWidth", "Target Width", ValueKind::Float, num(3.0))

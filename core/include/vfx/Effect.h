@@ -93,6 +93,9 @@ struct Effect {
     double duration = 2.0;     // seconds
     std::string loop = "loop"; // "once" or "loop"
     double frameRate = 30.0;   // frames per second for the timeline and export
+    // Motion blur: how long the shutter stays open each frame, as a share of
+    // the frame. 0.5 is film's 180-degree shutter; 0 is no blur.
+    double motionBlur = 0.5;
     // The target: a picture (a slot symbol, a logo) the effect is made for.
     // Layers set to Fit to target take their Path from its silhouette. It
     // is drawn behind the effect to work against; it is not exported with

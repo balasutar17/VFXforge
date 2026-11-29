@@ -343,6 +343,16 @@ bool AppController::threeD() const { return session_.effect().space == "3d"; }
 bool AppController::loop() const { return session_.effect().loop == "loop"; }
 double AppController::duration() const { return session_.effect().duration; }
 double AppController::frameRate() const { return session_.effect().frameRate; }
+double AppController::motionBlur() const { return session_.effect().motionBlur; }
+
+void AppController::setMotionBlur(double share) {
+    if (!std::isfinite(share)) {
+        emit documentChanged();
+        return;
+    }
+    report(session_.set(vfx::Path::effect("motionBlur"), vfx::Value(std::clamp(share, 0.0, 1.0))));
+    changed(Values);
+}
 
 int AppController::frameCount() const {
     const double frames = std::floor(session_.effect().duration * session_.effect().frameRate + 1e-6);

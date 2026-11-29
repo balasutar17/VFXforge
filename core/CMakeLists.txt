@@ -21,6 +21,7 @@ add_library(vfx_core STATIC
     src/Path.cpp
     src/Serialize.cpp
     src/Simulation.cpp
+    src/MotionBlur.cpp
     src/Templates.cpp
     src/Value.cpp
 )
