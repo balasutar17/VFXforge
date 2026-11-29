@@ -11,7 +11,7 @@ Rectangle {
     signal edited(real newValue)
 
     implicitWidth: 64
-    implicitHeight: 24
+    implicitHeight: theme.fieldHeight + (theme.touch ? 0 : 0)
     radius: 4
     color: theme.field
     border.width: 1

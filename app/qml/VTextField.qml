@@ -8,7 +8,7 @@ Rectangle {
     signal edited(string newText)
 
     implicitWidth: 120
-    implicitHeight: 26
+    implicitHeight: theme.fieldHeight + (theme.touch ? 0 : 2)
     radius: 4
     color: theme.field
     border.width: 1

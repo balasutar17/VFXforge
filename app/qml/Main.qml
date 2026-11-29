@@ -9,8 +9,9 @@ ApplicationWindow {
 
     width: 1280
     height: 800
-    minimumWidth: 960
-    minimumHeight: 600
+    // An iPad's window is the screen; a computer's can be made smaller, down to this.
+    minimumWidth: theme.touch ? 0 : 960
+    minimumHeight: theme.touch ? 0 : 600
     visible: true
     title: app.windowTitle
     color: theme.window
@@ -23,6 +24,13 @@ ApplicationWindow {
     property bool closeConfirmed: false
     // True while a question or the tour is on screen; keyboard shortcuts wait for it.
     readonly property bool asking: unsaved.visible || tour.visible
+    // Narrow windows (an iPad, or a small window): the file buttons fold into
+    // a File menu, New 2D and New 3D into a New menu.
+    readonly property bool compactBar: width < (theme.touch ? 1500 : 1320)
+    // Narrower still (an iPad held upright): the left column slides out over
+    // the preview when asked for, so the preview keeps its room.
+    readonly property bool slideOutLeft: width < 1000
+    property bool leftOpen: false
 
     // The very first start shows the tour, then the library.
     Component.onCompleted: {
@@ -236,7 +244,7 @@ ApplicationWindow {
         // ---- top bar
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: theme.controlHeight + 16
             color: theme.panel
 
             RowLayout {
@@ -246,18 +254,62 @@ ApplicationWindow {
                 spacing: 6
 
                 VButton { id: libraryButton; primary: true; text: "Library"; tip: "Browse the ready-made effects"; onClicked: app.libraryOpen = true }
-                VButton { id: referenceButton; text: "From a reference…"; tip: "Rebuild an effect from a picture, a GIF or a short video of it (Ctrl/Cmd+R)"; onClicked: reference.open = true }
-                VButton { id: new2dButton; text: "New 2D"; tip: "Start a new flat effect"; onClicked: root.guard(function() { app.newEffect(false) }) }
-                VButton { id: new3dButton; text: "New 3D"; tip: "Start a new effect with depth"; onClicked: root.guard(function() { app.newEffect(true) }) }
+                VButton { id: layersButton; objectName: "layersButton"; visible: root.slideOutLeft; checked: root.leftOpen; text: "Layers"; tip: "Show the effect and its layers"; onClicked: root.leftOpen = !root.leftOpen }
+                VButton { id: referenceButton; text: root.compactBar ? "Reference…" : "From a reference…"; tip: "Rebuild an effect from a picture, a GIF or a short video of it (Ctrl/Cmd+R)"; onClicked: reference.open = true }
+                VButton { id: new2dButton; visible: !root.compactBar; text: "New 2D"; tip: "Start a new flat effect"; onClicked: root.guard(function() { app.newEffect(false) }) }
+                VButton { id: new3dButton; visible: !root.compactBar; text: "New 3D"; tip: "Start a new effect with depth"; onClicked: root.guard(function() { app.newEffect(true) }) }
+                VButton {
+                    id: newButton
+                    objectName: "newButton"
+                    visible: root.compactBar
+                    text: "New \u25be"
+                    tip: "Start a new effect, flat or with depth"
+                    onClicked: newMenu.open()
+                    Popup {
+                        id: newMenu
+                        objectName: "newMenu"
+                        y: newButton.height + 6
+                        padding: 6
+                        background: Rectangle { color: theme.panel; border.color: theme.line; radius: 8 }
+                        contentItem: Column {
+                            spacing: 4
+                            VButton { width: 190; text: "New 2D"; onClicked: { newMenu.close(); root.guard(function() { app.newEffect(false) }) } }
+                            VButton { width: 190; text: "New 3D"; onClicked: { newMenu.close(); root.guard(function() { app.newEffect(true) }) } }
+                        }
+                    }
+                }
                 VButton { id: shaderButton; text: "Shader"; tip: "Make a game shader: pick a look, adjust it, animate it, and export a material to Unity"; onClicked: shaderStudio.open = true }
-                VButton { text: "Open…"; tip: "Open a .vfx file"; onClicked: root.guard(function() { openDialog.open() }) }
-                VButton { text: "Save"; tip: "Save this effect"; enabled: app.dirty || !app.hasFile; onClicked: root.saveThen(null) }
-                VButton { text: "Save As…"; tip: "Save a copy under a new name"; onClicked: root.saveAsThen(null) }
+                VButton { visible: !root.compactBar; text: "Open…"; tip: "Open a .vfx file"; onClicked: root.guard(function() { openDialog.open() }) }
+                VButton { visible: !root.compactBar; text: "Save"; tip: "Save this effect"; enabled: app.dirty || !app.hasFile; onClicked: root.saveThen(null) }
+                VButton { visible: !root.compactBar; text: "Save As…"; tip: "Save a copy under a new name"; onClicked: root.saveAsThen(null) }
                 VButton {
                     objectName: "addToLibrary"
+                    visible: !root.compactBar
                     text: "Add to Library"
                     tip: "Keep this effect in your own library, under the effect's name, to open or add to other effects later. The same name replaces the one there."
                     onClicked: app.saveToLibrary(viewport.viewState())
+                }
+                VButton {
+                    id: fileButton
+                    objectName: "fileButton"
+                    visible: root.compactBar
+                    text: "File \u25be"
+                    tip: "Open, save, or keep this effect in your library"
+                    onClicked: fileMenu.open()
+                    Popup {
+                        id: fileMenu
+                        objectName: "fileMenu"
+                        y: fileButton.height + 6
+                        padding: 6
+                        background: Rectangle { color: theme.panel; border.color: theme.line; radius: 8 }
+                        contentItem: Column {
+                            spacing: 4
+                            VButton { width: 210; text: "Open…"; onClicked: { fileMenu.close(); root.guard(function() { openDialog.open() }) } }
+                            VButton { width: 210; text: "Save"; enabled: app.dirty || !app.hasFile; onClicked: { fileMenu.close(); root.saveThen(null) } }
+                            VButton { width: 210; text: "Save As…"; onClicked: { fileMenu.close(); root.saveAsThen(null) } }
+                            VButton { width: 210; text: "Add to Library"; onClicked: { fileMenu.close(); app.saveToLibrary(viewport.viewState()) } }
+                        }
+                    }
                 }
                 VButton { id: exportButton; text: "Export…"; tip: "To Unity, or as animation frames (Ctrl/Cmd+E)"; onClicked: app.exportOpen = true }
                 // One-click changes to the whole effect, built on the
@@ -328,11 +380,13 @@ ApplicationWindow {
                 Item { Layout.fillWidth: true }
 
                 Text {
+                    visible: !root.compactBar
                     text: "Expert view (node graph): NOT IMPLEMENTED yet"
                     color: theme.faint
                     font.pixelSize: theme.smallFontSize
                 }
                 Rectangle {
+                    visible: !root.compactBar
                     Layout.preferredWidth: modeLabel.implicitWidth + 20
                     Layout.preferredHeight: 24
                     radius: 12
@@ -357,12 +411,23 @@ ApplicationWindow {
             Layout.fillHeight: true
             spacing: 0
 
-            // ---- left: the effect and its layers
+            // ---- left: the effect and its layers. On a narrow window it
+            // slides out over the preview instead of taking room from it.
+            Item {
+                id: leftSlot
+                Layout.preferredWidth: root.slideOutLeft ? 0 : leftPanel.width
+                Layout.fillHeight: true
+                z: 10
             Rectangle {
                 id: leftPanel
-                Layout.preferredWidth: 250
-                Layout.fillHeight: true
+                width: theme.touch ? 280 : 250
+                height: parent.height
+                x: !root.slideOutLeft || root.leftOpen ? 0 : -width
+                visible: !root.slideOutLeft || root.leftOpen || slideAnimation.running
+                Behavior on x { NumberAnimation { id: slideAnimation; duration: 160; easing.type: Easing.OutCubic } }
                 color: theme.panel
+                border.width: root.slideOutLeft ? 1 : 0
+                border.color: theme.line
 
                 // The whole column scrolls when the effect, target, model and
                 // layer sections together are taller than the window.
@@ -690,7 +755,7 @@ ApplicationWindow {
                                 readonly property bool isGroup: modelData.kind === "group"
                                 readonly property real indent: (modelData.depth || 0) * 12
                                 width: layerList.width
-                                height: isGroup ? 28 : 32
+                                height: isGroup ? theme.rowHeight - 4 : theme.rowHeight
 
                                 // ---- a group's heading
                                 Rectangle {
@@ -712,6 +777,11 @@ ApplicationWindow {
                                             } else {
                                                 app.clickGroup(rowItem.modelData.path, mouse.modifiers)
                                             }
+                                        }
+                                        // Touch and hold: the same menu as a right-click.
+                                        onPressAndHold: function(mouse) {
+                                            app.prepareGroupMenu(rowItem.modelData.path)
+                                            root.openLayerMenu(groupArea, mouse)
                                         }
                                     }
                                     Text {
@@ -792,6 +862,7 @@ ApplicationWindow {
 
                                     MouseArea {
                                         id: rowArea
+                                        objectName: "layerRow" + rowItem.modelData.index
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -802,6 +873,10 @@ ApplicationWindow {
                                             } else {
                                                 app.clickLayer(rowItem.modelData.index, mouse.modifiers)
                                             }
+                                        }
+                                        onPressAndHold: function(mouse) {
+                                            app.prepareLayerMenu(rowItem.modelData.index)
+                                            root.openLayerMenu(rowArea, mouse)
                                         }
                                     }
                                     VCheck {
@@ -977,7 +1052,8 @@ ApplicationWindow {
                     }
                 }
             }
-            Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; color: theme.line }
+            }
+            Rectangle { visible: !root.slideOutLeft; Layout.preferredWidth: 1; Layout.fillHeight: true; color: theme.line }
 
             // ---- middle: the viewport and the transport
             ColumnLayout {
@@ -1052,6 +1128,7 @@ ApplicationWindow {
 
                     Viewport {
                         id: viewport
+                        objectName: "viewport"
                         anchors.fill: parent
                         controller: app
                         visible: app.previewMode !== "target"
@@ -1076,6 +1153,7 @@ ApplicationWindow {
                             lastY = mouse.y
                             travelled = 0
                             forceActiveFocus()
+                            root.leftOpen = false  // touching the preview puts the slid-out layers away
                         }
                         onReleased: function(mouse) {
                             // A click (not a drag) on nothing: nothing selected.
@@ -1104,6 +1182,37 @@ ApplicationWindow {
                                 viewport.zoomBy(turned / 120.0, wheel.x, wheel.y)
                         }
                         onDoubleClicked: viewport.resetView()
+                    }
+
+                    // Two fingers: pinch to zoom, drag to look around (pan).
+                    // One finger keeps doing what a mouse drag does.
+                    PinchHandler {
+                        id: viewPinch
+                        objectName: "viewPinch"
+                        target: null
+                        minimumPointCount: 2
+                        maximumPointCount: 2
+                        property real lastScale: 1
+                        property point lastCentroid
+                        onActiveChanged: {
+                            lastScale = 1
+                            lastCentroid = centroid.position
+                        }
+                        onActiveScaleChanged: {
+                            if (!active || lastScale <= 0)
+                                return
+                            var ratio = activeScale / lastScale
+                            lastScale = activeScale
+                            // ViewportItem zooms by 0.88 a step.
+                            viewport.zoomBy(Math.log(ratio) / -Math.log(0.88), centroid.position.x, centroid.position.y)
+                        }
+                        onCentroidChanged: {
+                            if (!active)
+                                return
+                            var p = centroid.position
+                            viewport.dragBy(p.x - lastCentroid.x, p.y - lastCentroid.y, true)
+                            lastCentroid = p
+                        }
                     }
 
                     // The handles: drag to move, turn and size the selected
@@ -1643,13 +1752,13 @@ ApplicationWindow {
               body: "From a reference rebuilds an effect from a picture, GIF or short video. New 2D is for flat "
                   + "effects (UI, match-3, 2D games), New 3D for effects with depth, and Shader makes an animated "
                   + "game material.",
-              targets: [referenceButton, new2dButton, new3dButton, shaderButton] },
+              targets: [referenceButton, new2dButton, new3dButton, newButton, shaderButton] },
             { title: "Effects are made of layers",
               body: "Each layer is one part of the effect: a flash, a ring of sparks, a puff of smoke. "
                   + "Select a layer to change it. Show, hide, lock or group layers here.",
               desk: "Right-click a layer for more: duplicate, group, delete.",
               touch: "Touch and hold a layer for more: duplicate, group, delete.",
-              targets: [leftPanel] },
+              targets: [root.slideOutLeft ? layersButton : leftPanel] },
             { title: "Watch it here",
               body: "The effect plays in the preview. Drag the handles to move, turn or resize the selected layer.",
               desk: "W, E and R switch between move, turn and size. Scroll to zoom, drag with the right button "

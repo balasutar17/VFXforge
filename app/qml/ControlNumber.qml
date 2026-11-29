@@ -38,7 +38,7 @@ Item {
         }
         Item {
             width: parent.width
-            height: 24
+            height: theme.fieldHeight
             VSlider {
                 anchors.left: parent.left
                 anchors.right: box.left

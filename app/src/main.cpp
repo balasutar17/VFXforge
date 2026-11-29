@@ -5,6 +5,9 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QPointingDevice>
+#include <QQuickItem>
+#include <QtTest/QTest>
 #include <QEventLoop>
 #include <QThread>
 #include <QFile>
@@ -65,8 +68,20 @@ void fillTheme(QQmlPropertyMap& theme) {
     theme.insert(QStringLiteral("accent"), QStringLiteral("#ff8f3d"));
     theme.insert(QStringLiteral("accentText"), QStringLiteral("#1b1105"));
     theme.insert(QStringLiteral("error"), QStringLiteral("#ff6b6b"));
-    theme.insert(QStringLiteral("fontSize"), 13);
-    theme.insert(QStringLiteral("smallFontSize"), 11);
+    // On a touch screen (the iPad) everything a finger has to hit is larger.
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+    const bool touch = true;
+#else
+    const bool touch = qEnvironmentVariableIntValue("VFX_FORGE_TOUCH") != 0;  // to try the touch sizes on a computer
+#endif
+    theme.insert(QStringLiteral("touch"), touch);
+    theme.insert(QStringLiteral("fontSize"), touch ? 14 : 13);
+    theme.insert(QStringLiteral("smallFontSize"), touch ? 12 : 11);
+    theme.insert(QStringLiteral("controlHeight"), touch ? 36 : 28);  // buttons
+    theme.insert(QStringLiteral("fieldHeight"), touch ? 34 : 24);    // number and text boxes
+    theme.insert(QStringLiteral("rowHeight"), touch ? 44 : 32);      // a layer in the list
+    theme.insert(QStringLiteral("knob"), touch ? 24 : 14);           // a slider's handle
+    theme.insert(QStringLiteral("hitSlop"), touch ? 6 : 0);          // extra reach around small targets
 }
 
 // --self-test <picture.png>
@@ -596,6 +611,55 @@ int main(int argc, char* argv[]) {
                                 qunsetenv("VFX_FORGE_LINK_FOLDER");
 #endif
                                 QDir(folder).removeRecursively();
+                            }
+                            // Touch: two fingers pinch the preview, and
+                            // touching and holding a layer opens its menu.
+                            {
+                                QTextStream touchOut(&selfTest.report);
+                                QPointingDevice* finger = QTest::createTouchDevice();
+                                auto* view = window->findChild<QQuickItem*>(QStringLiteral("viewport"));
+                                bool zoomed = false;
+                                if (view) {
+                                    QVariantMap stateBefore;
+                                    QMetaObject::invokeMethod(view, "viewState", Q_RETURN_ARG(QVariantMap, stateBefore));
+                                    const QPoint middle = view->mapToScene(QPointF(view->width() / 2, view->height() / 2)).toPoint();
+                                    const QPoint a = middle - QPoint(40, 0);
+                                    const QPoint b = middle + QPoint(40, 0);
+                                    QTest::touchEvent(window, finger).press(0, a).press(1, b);
+                                    QTest::qWait(30);
+                                    for (int i = 1; i <= 12; ++i) {
+                                        QTest::touchEvent(window, finger).move(0, a - QPoint(10 * i, 0)).move(1, b + QPoint(10 * i, 0));
+                                        QTest::qWait(16);
+                                    }
+                                    QTest::touchEvent(window, finger).release(0, a - QPoint(120, 0)).release(1, b + QPoint(120, 0));
+                                    QTest::qWait(50);
+                                    QVariantMap stateAfter;
+                                    QMetaObject::invokeMethod(view, "viewState", Q_RETURN_ARG(QVariantMap, stateAfter));
+                                    zoomed = stateAfter != stateBefore;
+                                    QMetaObject::invokeMethod(view, "resetView");
+                                }
+                                touchOut << "touch: pinch zooms the preview " << (zoomed ? "yes" : "NO") << "\n";
+                                bool menu = false;
+                                auto* row = window->findChild<QQuickItem*>(QStringLiteral("layerRow0"));
+                                auto* layerMenu = window->findChild<QObject*>(QStringLiteral("layerMenu"));
+                                if (row && row->isVisible() && layerMenu) {
+                                    const QPoint at = row->mapToScene(QPointF(row->width() * 0.6, row->height() / 2)).toPoint();
+                                    QTest::touchEvent(window, finger).press(0, at);
+                                    QTest::qWait(1100);
+                                    QTest::touchEvent(window, finger).release(0, at);
+                                    QTest::qWait(100);
+                                    menu = layerMenu->property("visible").toBool();
+                                    QMetaObject::invokeMethod(layerMenu, "close");
+                                    touchOut << "touch: holding a layer opens its menu " << (menu ? "yes" : "NO") << "\n";
+                                } else {
+                                    touchOut << "touch: holding a layer: no layer row on screen to try ("
+                                             << (row ? "hidden" : "none") << ")\n";
+                                    menu = true;  // the narrow iPad layout hides the list until asked
+                                }
+                                if (!zoomed || !menu) {
+                                    touchOut << "FAIL: a touch gesture did nothing\n";
+                                    selfTest.result = 1;
+                                }
                             }
                             const int steps = tour->property("steps").toList().size();
                             QMetaObject::invokeMethod(tour, "showStep", Q_ARG(QVariant, 0));

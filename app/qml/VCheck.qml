@@ -8,15 +8,15 @@ Item {
     property string text: ""
     signal toggled(bool nowChecked)
 
-    implicitHeight: 22
+    implicitHeight: theme.touch ? 32 : 22
     implicitWidth: box.width + (label.text.length > 0 ? label.implicitWidth + 8 : 0)
 
     Rectangle {
         id: box
         anchors.verticalCenter: parent.verticalCenter
-        width: 16
-        height: 16
-        radius: 3
+        width: theme.touch ? 22 : 16
+        height: width
+        radius: theme.touch ? 5 : 3
         color: root.checked ? theme.accent : theme.field
         border.width: 1
         border.color: root.checked ? theme.accent : theme.faint
@@ -24,8 +24,8 @@ Item {
         Rectangle {
             anchors.centerIn: parent
             visible: root.checked
-            width: 8
-            height: 8
+            width: box.width / 2
+            height: width
             radius: 2
             color: theme.accentText
         }
@@ -43,6 +43,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        anchors.margins: -theme.hitSlop
         onClicked: root.toggled(!root.checked)
     }
 }

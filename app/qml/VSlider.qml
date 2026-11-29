@@ -16,7 +16,7 @@ Item {
     signal dragEnded()
     signal moved(real newValue)
 
-    implicitHeight: 20
+    implicitHeight: theme.touch ? 32 : 20
     implicitWidth: 120
 
     readonly property real span: Math.max(1e-9, to - from)
@@ -25,9 +25,9 @@ Item {
     Rectangle {
         id: track
         anchors.verticalCenter: parent.verticalCenter
-        x: 7
-        width: parent.width - 14
-        height: root.trackGradient ? 10 : 4
+        x: theme.knob / 2
+        width: parent.width - theme.knob
+        height: root.trackGradient ? (theme.touch ? 12 : 10) : (theme.touch ? 6 : 4)
         radius: height / 2
         color: theme.field
         border.color: theme.line
@@ -46,9 +46,9 @@ Item {
     Rectangle {
         x: track.x + track.width * root.position - width / 2
         anchors.verticalCenter: parent.verticalCenter
-        width: 14
-        height: 14
-        radius: 7
+        width: theme.knob
+        height: theme.knob
+        radius: theme.knob / 2
         color: area.pressed ? "#ffffff" : theme.text
         border.color: "#000000"
         border.width: 1
@@ -57,7 +57,15 @@ Item {
     MouseArea {
         id: area
         anchors.fill: parent
-        preventStealing: true
+        anchors.topMargin: -theme.hitSlop
+        anchors.bottomMargin: -theme.hitSlop
+        // With a mouse, pressing grabs at once. With a finger the slider
+        // waits to see a sideways move, so scrolling the panel up and down
+        // over a slider doesn't change it.
+        preventStealing: !theme.touch || dragging
+        property bool dragging: false
+        property real startX: 0
+        property real startY: 0
 
         function valueAt(px) {
             var t = (px - track.x) / Math.max(1, track.width)
@@ -66,14 +74,40 @@ Item {
         }
 
         onPressed: function(mouse) {
-            root.dragStarted()
-            root.moved(valueAt(mouse.x))
+            startX = mouse.x
+            startY = mouse.y
+            dragging = !theme.touch
+            if (dragging) {
+                root.dragStarted()
+                root.moved(valueAt(mouse.x))
+            }
         }
         onPositionChanged: function(mouse) {
-            if (pressed)
-                root.moved(valueAt(mouse.x))
+            if (!pressed)
+                return
+            if (!dragging) {
+                var dx = Math.abs(mouse.x - startX)
+                var dy = Math.abs(mouse.y - startY)
+                if (dx < 8 || dx < dy)
+                    return
+                dragging = true
+                root.dragStarted()
+            }
+            root.moved(valueAt(mouse.x))
         }
-        onReleased: root.dragEnded()
-        onCanceled: root.dragEnded()
+        onReleased: function(mouse) {
+            if (!dragging) {
+                // A tap: set the value where the finger touched.
+                root.dragStarted()
+                root.moved(valueAt(mouse.x))
+            }
+            dragging = false
+            root.dragEnded()
+        }
+        onCanceled: {
+            if (dragging)
+                root.dragEnded()
+            dragging = false
+        }
     }
 }

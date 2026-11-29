@@ -48,7 +48,7 @@ Item {
         }
         Item {
             width: parent.width
-            height: 24
+            height: theme.fieldHeight
             Text {
                 id: lowLabel
                 width: 34
@@ -80,7 +80,7 @@ Item {
         }
         Item {
             width: parent.width
-            height: 24
+            height: theme.fieldHeight
             Text {
                 id: highLabel
                 width: 34

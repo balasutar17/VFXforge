@@ -227,7 +227,7 @@ Item {
 
         Item {
             width: parent.width
-            height: 24
+            height: theme.fieldHeight
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
@@ -331,7 +331,7 @@ Item {
         Item {
             visible: root.hasSelection
             width: parent.width
-            height: 24
+            height: theme.fieldHeight
             Text {
                 id: brightLabel
                 width: 62
@@ -365,7 +365,7 @@ Item {
         Item {
             visible: root.hasSelection
             width: parent.width
-            height: 24
+            height: theme.fieldHeight
             Text {
                 id: alphaLabel
                 width: 62

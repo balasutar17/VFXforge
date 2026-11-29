@@ -403,7 +403,7 @@ Item {
                         }
                         Item {
                             width: parent.width
-                            height: 24
+                            height: theme.fieldHeight
                             VSlider {
                                 anchors.left: parent.left
                                 anchors.right: fpsBox.left
@@ -612,7 +612,7 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: 24
+                    height: theme.fieldHeight
                     Text {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
@@ -638,7 +638,7 @@ Item {
                         id: editRow
                         required property var modelData
                         width: parent.width
-                        height: 24
+                        height: theme.fieldHeight
 
                         Text {
                             id: editLabel

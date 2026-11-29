@@ -13,8 +13,8 @@ Rectangle {
 
     signal clicked()
 
-    implicitWidth: Math.max(28, label.implicitWidth + 20)
-    implicitHeight: 28
+    implicitWidth: Math.max(theme.controlHeight, label.implicitWidth + (theme.touch ? 24 : 20))
+    implicitHeight: theme.controlHeight
     radius: 5
     opacity: enabled ? 1.0 : 0.38
     color: primary ? theme.accent
@@ -37,6 +37,7 @@ Rectangle {
     MouseArea {
         id: area
         anchors.fill: parent
+        anchors.margins: -theme.hitSlop / 2
         hoverEnabled: true
         onClicked: root.clicked()
     }

@@ -56,7 +56,7 @@ Item {
                 required property var modelData
                 required property int index
                 width: column.width
-                height: 24
+                height: theme.fieldHeight
 
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
@@ -100,7 +100,7 @@ Item {
             }
         }
         VButton {
-            height: 24
+            height: theme.fieldHeight
             text: "Add a burst"
             enabled: root.items.length < 64
             onClicked: root.add()

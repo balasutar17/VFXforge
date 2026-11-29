@@ -3,7 +3,7 @@
 # This is the only part of VFX Forge that needs Qt. It is built when
 # VFX_BUILD_APP is ON; the core, the editor layer and all their tests build
 # without it.
-find_package(Qt6 6.5 REQUIRED COMPONENTS Gui Qml Quick QuickControls2 ShaderTools Multimedia Network)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Gui Qml Quick QuickControls2 ShaderTools Multimedia Network Test)
 
 set(CMAKE_AUTOMOC ON)
 
@@ -29,6 +29,7 @@ qt_add_executable(vfxforge WIN32 MACOSX_BUNDLE
 
 target_link_libraries(vfxforge PRIVATE
     vfx::editor
+    Qt6::Test  # the self-test sends touches with it
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick

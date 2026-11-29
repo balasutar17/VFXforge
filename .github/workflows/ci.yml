@@ -456,7 +456,10 @@ jobs:
           # Qt's ready-made iOS libraries hold the Intel simulator, not the
           # Apple-silicon one (that would clash with the device's arm64), so
           # the simulator app is Intel and runs through Rosetta.
-          lipo -info "$HOME/Qt/$QT_VERSION/ios/lib/libQt6Core.a" | tee "$OUT/qt-archs.txt"
+          for f in $(find "$HOME/Qt/$QT_VERSION/ios/lib" -maxdepth 3 -name "*Qt6Core*" -o -maxdepth 3 -name "QtCore" | head -3); do
+            lipo -info "$f" 2>&1 || true
+          done | tee "$OUT/qt-archs.txt"
+          lipo -info "$HOME/Qt/$QT_VERSION/ios/plugins/imageformats/objects-Debug/QGifPlugin_init/QGifPlugin_init.cpp.o" 2>&1 | tee -a "$OUT/qt-archs.txt" || true
           cmake --build build --config Debug --target vfxforge -- \
             -sdk iphonesimulator ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
