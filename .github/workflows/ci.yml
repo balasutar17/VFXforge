@@ -422,9 +422,86 @@ jobs:
           name: results-app-ios
           path: results
 
+  # The iPad app running in Apple's simulator (an iPad Pro 11-inch), with the
+  # same self-test as the desktop apps, so its pictures show what an iPad shows.
+  app-ipad-simulator:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      OUT: results/app-ipad
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt for Mac (the build tools) and for iOS
+        run: |
+          mkdir -p "$OUT"
+          set -o pipefail
+          pip3 install --break-system-packages aqtinstall 2>&1 | tail -1
+          {
+            python3 -m aqt install-qt mac desktop "$QT_VERSION" -O "$HOME/Qt" -m qtshadertools
+            python3 -m aqt install-qt mac ios "$QT_VERSION" ios -O "$HOME/Qt" -m qtshadertools qtmultimedia qtimageformats
+          } > "$OUT/install.txt" 2>&1
+
+      - name: Configure
+        run: |
+          set -o pipefail
+          "$HOME/Qt/$QT_VERSION/ios/bin/qt-cmake" -S . -B build -G Xcode \
+            -DVFX_BUILD_APP=ON -DVFX_BUILD_TESTS=OFF \
+            "-DQT_HOST_PATH=$HOME/Qt/$QT_VERSION/macos" -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            > "$OUT/configure.txt" 2>&1
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          cmake --build build --config Debug --target vfxforge -- \
+            -sdk iphonesimulator -destination "generic/platform=iOS Simulator" ARCHS=arm64 \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee "$OUT/build.txt" | grep -E "error|BUILD (SUCCEEDED|FAILED)" || true
+          APP="$(find build -name "VFX Forge.app" -path "*iphonesimulator*" | head -1)"
+          test -n "$APP"
+          echo "APP=$APP" >> "$GITHUB_ENV"
+
+      - name: Run it on an iPad Pro 11-inch
+        run: |
+          set -o pipefail
+          xcrun simctl list devicetypes > "$OUT/devicetypes.txt"
+          xcrun simctl list runtimes > "$OUT/runtimes.txt"
+          TYPE="$(xcrun simctl list devicetypes -j | python3 -c '
+          import json,sys
+          names=[d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if "iPad-Pro-11" in d["identifier"]]
+          print(sorted(names)[-1] if names else "")')"
+          RUNTIME="$(xcrun simctl list runtimes -j | python3 -c '
+          import json,sys
+          r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]
+          print(sorted(r,key=lambda x:[int(p) for p in x["version"].split(".")])[-1]["identifier"] if r else "")')"
+          echo "device type: $TYPE, runtime: $RUNTIME" | tee "$OUT/run.txt"
+          DEV="$(xcrun simctl create ipad "$TYPE" "$RUNTIME")"
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b > /dev/null
+          xcrun simctl install "$DEV" "$APP"
+          DATA="$(xcrun simctl get_app_container "$DEV" com.vfxforge.app data)"
+          mkdir -p "$DATA/tmp"
+          # The self-test quits the app when it is done.
+          set +e
+          timeout 900 xcrun simctl launch --console-pty "$DEV" com.vfxforge.app --self-test "$DATA/tmp/window.png" \
+            > "$OUT/console.txt" 2>&1
+          echo "self-test exit: $?" | tee -a "$OUT/run.txt"
+          set -e
+          xcrun simctl io "$DEV" screenshot "$OUT/simulator-screen.png" || true
+          cp "$DATA"/tmp/window*.png "$OUT/" 2>/dev/null || true
+          cp "$DATA/tmp/window.png.txt" "$OUT/" 2>/dev/null || true
+          tail -5 "$OUT/console.txt"
+          grep -q "SELF-TEST PASS" "$OUT/window.png.txt"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-app-ipad
+          path: results
+
   publish:
     if: always() && github.event_name != 'pull_request'
-    needs: [core, sanitizers, unity-scripts, app-linux, app-mac, app-windows, app-ios]
+    needs: [core, sanitizers, unity-scripts, app-linux, app-mac, app-windows, app-ios, app-ipad-simulator]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -470,6 +547,7 @@ jobs:
           app-mac:     ${{ needs.app-mac.result }}
           app-windows: ${{ needs.app-windows.result }}
           app-ios:     ${{ needs.app-ios.result }}
+          app-ipad:    ${{ needs.app-ipad-simulator.result }}
           TXT
           cat SUMMARY.txt
           git add -A

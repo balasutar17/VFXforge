@@ -558,8 +558,10 @@ int main(int argc, char* argv[]) {
                                 }
                                 controller.clearPicture();
 
+#if !defined(Q_OS_IOS)
                                 // The Photoshop panel's folder: a sheet sent
-                                // there lands on the selected layer.
+                                // there lands on the selected layer. (Not on
+                                // the iPad: there is no Photoshop panel there.)
                                 const QString inbox = QDir(folder).filePath(QStringLiteral("inbox"));
                                 QDir().mkpath(inbox);
                                 qputenv("VFX_FORGE_LINK_FOLDER", inbox.toUtf8());
@@ -592,6 +594,7 @@ int main(int argc, char* argv[]) {
                                 }
                                 controller.clearPicture();
                                 qunsetenv("VFX_FORGE_LINK_FOLDER");
+#endif
                                 QDir(folder).removeRecursively();
                             }
                             const int steps = tour->property("steps").toList().size();
