@@ -670,6 +670,11 @@ int main(int argc, char* argv[]) {
                             // touching and holding a layer opens its menu.
                             {
                                 QTextStream touchOut(&selfTest.report);
+                                // A light effect, paused: a heavy one (distortion
+                                // passes on a slow GPU) can starve the hold timer.
+                                controller.openPreset(QStringLiteral("toon-hit"));
+                                controller.pause();
+                                QTest::qWait(200);
                                 QPointingDevice* finger = QTest::createTouchDevice();
                                 auto* view = window->findChild<QQuickItem*>(QStringLiteral("viewport"));
                                 bool zoomed = false;
