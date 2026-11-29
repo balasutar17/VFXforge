@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QPointingDevice>
 #include <QQuickItem>
+#include <QRegularExpression>
 #include <QtTest/QTest>
 #include <QEventLoop>
 #include <QThread>
@@ -640,7 +641,16 @@ int main(int argc, char* argv[]) {
                                 }
                                 touchOut << "touch: pinch zooms the preview " << (zoomed ? "yes" : "NO") << "\n";
                                 bool menu = false;
-                                auto* row = window->findChild<QQuickItem*>(QStringLiteral("layerRow0"));
+                                QQuickItem* row = nullptr;
+                                const auto rows = window->contentItem()->findChildren<QQuickItem*>(
+                                    QRegularExpression(QStringLiteral("^layerRow\\d+$")));
+                                for (QQuickItem* item : rows) {
+                                    if (item->isVisible() && item->width() > 0) {
+                                        row = item;
+                                        break;
+                                    }
+                                }
+                                touchOut << "touch: " << rows.size() << " layer rows found\n";
                                 auto* layerMenu = window->findChild<QObject*>(QStringLiteral("layerMenu"));
                                 if (row && row->isVisible() && layerMenu) {
                                     const QPoint at = row->mapToScene(QPointF(row->width() * 0.6, row->height() / 2)).toPoint();

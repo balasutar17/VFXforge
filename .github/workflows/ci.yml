@@ -493,8 +493,15 @@ jobs:
           mkdir -p "$DATA/tmp"
           # The self-test quits the app when it is done.
           set +e
-          timeout 900 xcrun simctl launch --console-pty "$DEV" com.vfxforge.app --self-test "$DATA/tmp/window.png" \
-            > "$OUT/console.txt" 2>&1
+          # (macOS has no `timeout`; perl's alarm stands in.)
+          perl -e 'alarm shift; exec @ARGV' 900 \
+            xcrun simctl launch --console-pty "$DEV" com.vfxforge.app --self-test "$DATA/tmp/window.png" \
+            > "$OUT/console.txt" 2>&1 &
+          RUN=$!
+          # The whole screen while it runs, as the iPad shows it.
+          sleep 25
+          xcrun simctl io "$DEV" screenshot "$OUT/simulator-running.png" || true
+          wait $RUN
           echo "self-test exit: $?" | tee -a "$OUT/run.txt"
           set -e
           xcrun simctl io "$DEV" screenshot "$OUT/simulator-screen.png" || true
