@@ -223,6 +223,11 @@ Status Session::useLibrarySound(Id layerId, std::string_view soundId) {
     return attachSound(layerId, librarySoundPath(soundId));
 }
 
+Status Session::setKeys(Id layerId, std::string_view channel, std::vector<Keyframe> keys, std::string label) {
+    return state_->commands.push(
+        std::make_unique<SetTrackCommand>(layerId, std::string(channel), std::move(keys), std::move(label)));
+}
+
 Status Session::addImpact(Id layerId) {
     const Layer* layer = findLayer(effect(), layerId);
     if (!layer) {

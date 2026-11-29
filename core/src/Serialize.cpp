@@ -203,6 +203,35 @@ J effectToJson(const Effect& e) {
         }
         lo["modules"] = std::move(modules);
 
+        // Animated settings, written only when there are any.
+        if (!l.tracks.empty()) {
+            J tracks = J::object();
+            for (const auto& t : l.tracks) {
+                J keys = J::array();
+                for (const auto& k : t.keys) {
+                    J ko = J::object();
+                    ko["t"] = k.time;
+                    ko["v"] = k.value;
+                    // The handles only where they shape something.
+                    if (k.in == KeyInterp::Bezier) {
+                        ko["in"] = "bezier";
+                        ko["inSpeed"] = k.inSpeed;
+                        ko["inInfluence"] = k.inInfluence;
+                    }
+                    if (k.out == KeyInterp::Bezier) {
+                        ko["out"] = "bezier";
+                        ko["outSpeed"] = k.outSpeed;
+                        ko["outInfluence"] = k.outInfluence;
+                    } else if (k.out == KeyInterp::Hold) {
+                        ko["out"] = "hold";
+                    }
+                    keys.push_back(std::move(ko));
+                }
+                tracks[t.channel] = std::move(keys);
+            }
+            lo["keyframes"] = std::move(tracks);
+        }
+
         appendExtras(lo, l.extra);
         layers.push_back(std::move(lo));
     }
@@ -671,7 +700,70 @@ struct Loader {
             }
         }
 
-        l.extra = extras(j, {"id", "name", "enabled", "start", "duration", "role", "locked", "group", "controls", "modules"});
+        if (auto tracks = j.find("keyframes"); tracks != j.end()) {
+            if (!tracks.value().is_object()) {
+                note(where + ".keyframes", "The keyframes were not readable and were dropped.");
+                repaired = true;
+            } else {
+                for (const auto& [channel, keys] : tracks.value().items()) {
+                    const std::string at = where + ".keyframes." + channel;
+                    if (!keys.is_array()) {
+                        note(at, "The keyframes were not readable and were dropped.");
+                        repaired = true;
+                        continue;
+                    }
+                    Track t;
+                    t.channel = channel;
+                    bool damaged = false;
+                    for (const auto& k : keys) {
+                        if (t.keys.size() >= kMaxKeysPerTrack) {
+                            damaged = true;
+                            break;
+                        }
+                        if (!k.is_object() || !k.contains("t") || !k.contains("v") || !k["t"].is_number() ||
+                            !k["v"].is_number()) {
+                            damaged = true;
+                            continue;
+                        }
+                        Keyframe key;
+                        key.time = k["t"].get<double>();
+                        key.value = k["v"].get<double>();
+                        const auto number = [&](const char* name, double fallback) {
+                            auto it = k.find(name);
+                            return it != k.end() && it->is_number() ? it->get<double>() : fallback;
+                        };
+                        const auto interp = [&](const char* name) {
+                            auto it = k.find(name);
+                            if (it == k.end() || !it->is_string()) return KeyInterp::Linear;
+                            const auto text = it->get<std::string>();
+                            return text == "bezier" ? KeyInterp::Bezier : text == "hold" ? KeyInterp::Hold : KeyInterp::Linear;
+                        };
+                        key.in = interp("in");
+                        key.out = interp("out");
+                        key.inSpeed = number("inSpeed", 0.0);
+                        key.outSpeed = number("outSpeed", 0.0);
+                        key.inInfluence = number("inInfluence", 1.0 / 3.0);
+                        key.outInfluence = number("outInfluence", 1.0 / 3.0);
+                        t.keys.push_back(key);
+                    }
+                    const std::size_t before = t.keys.size();
+                    t.keys = tidyKeys(std::move(t.keys));
+                    if (damaged || t.keys.size() != before) {
+                        note(at, "Some keyframes were not readable and were dropped or put in order.");
+                        repaired = true;
+                    }
+                    if (!findChannel(channel)) {
+                        note(at, "\"" + channel + "\" is not something this version can animate. It is kept, unused.");
+                    }
+                    if (!t.keys.empty() && !findTrack(l, channel)) {
+                        l.tracks.push_back(std::move(t));
+                    }
+                }
+            }
+        }
+
+        l.extra = extras(j, {"id", "name", "enabled", "start", "duration", "role", "locked", "group", "controls", "modules",
+                             "keyframes"});
         return l;
     }
 

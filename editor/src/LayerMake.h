@@ -336,6 +336,32 @@ public:
         return *this;
     }
 
+    // A keyframe (see vfx/Keyframes.h): `channel` is this at `t` seconds
+    // from the layer's start, reached and left as `ease` says.
+    Make& key(const char* channel, double t, double v, KeyEase ease = KeyEase::Ease) {
+        Track* track = nullptr;
+        for (Track& existing : layer_.tracks) {
+            if (existing.channel == channel) {
+                track = &existing;
+            }
+        }
+        if (!track) {
+            layer_.tracks.push_back(Track{channel, {}});
+            track = &layer_.tracks.back();
+        }
+        Keyframe k;
+        k.time = t;
+        k.value = v;
+        track->keys.push_back(k);
+        track->keys = tidyKeys(std::move(track->keys));
+        for (std::size_t i = 0; i < track->keys.size(); ++i) {
+            if (track->keys[i].time == t) {
+                applyEase(track->keys, i, ease);
+            }
+        }
+        return *this;
+    }
+
     Layer done(double effectDuration) {
         if (!timed_) {
             layer_.start = 0.0;

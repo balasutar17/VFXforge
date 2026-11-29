@@ -591,6 +591,59 @@ int main(int argc, char* argv[]) {
                                 }
                                 controller.openPreset(QStringLiteral("ground-mist"));
                             }
+                            // Keyframes: the timeline opens on the Fly-by Comet's
+                            // keys, a key is added at the playhead and undone,
+                            // and the graph editor draws a curve.
+                            {
+                                QTextStream keyOut(&selfTest.report);
+                                selfTestStep(QStringLiteral("keyframes"));
+                                controller.openPreset(QStringLiteral("fly-by-comet"));
+                                controller.pause();
+                                controller.seek(0.5);
+                                controller.tick(0.0);
+                                const auto animated = [&](const char* channel, int keys) {
+                                    for (const QVariant& t : controller.keyTracks()) {
+                                        const QVariantMap m = t.toMap();
+                                        if (m.value(QStringLiteral("key")).toString() == QLatin1String(channel)) {
+                                            return m.value(QStringLiteral("animated")).toBool() &&
+                                                   (keys < 0 || m.value(QStringLiteral("keys")).toList().size() == keys);
+                                        }
+                                    }
+                                    return false;
+                                };
+                                auto* panel = window->findChild<QQuickItem*>(QStringLiteral("keyframePanel"));
+                                bool shown = false, keyed = false, undone = false, drawn = false;
+                                const bool comet = animated("x", 2) && animated("y", 3);
+                                if (panel) {
+                                    panel->setProperty("open", true);
+                                    QTest::qWait(300);
+                                    shown = panel->isVisible() && panel->height() > 100 &&
+                                            window->findChild<QQuickItem*>(QStringLiteral("keyRow_x")) != nullptr;
+                                    controller.toggleKeyHere(QStringLiteral("glow"));
+                                    keyed = animated("glow", 1);
+                                    controller.undo();
+                                    undone = !animated("glow", -1);
+                                    panel->setProperty("selChannel", QStringLiteral("y"));
+                                    panel->setProperty("graph", true);
+                                    QTest::qWait(300);
+                                    auto* canvas = window->findChild<QQuickItem*>(QStringLiteral("graphCanvas"));
+                                    drawn = canvas && canvas->isVisible() && canvas->height() > 50;
+                                    capture(window, selfTest, QStringLiteral("-keyframes"), QStringLiteral("the graph editor"));
+                                    panel->setProperty("graph", false);
+                                    QTest::qWait(100);
+                                    capture(window, selfTest, QStringLiteral("-dopesheet"), QStringLiteral("the dope sheet"));
+                                    panel->setProperty("open", false);
+                                }
+                                keyOut << "keyframes: comet keys " << (comet ? "yes" : "NO") << ", panel " << (shown ? "yes" : "NO")
+                                       << ", key added " << (keyed ? "yes" : "NO") << ", undone " << (undone ? "yes" : "NO")
+                                       << ", graph " << (drawn ? "yes" : "NO") << "\n";
+                                if (!comet || !shown || !keyed || !undone || !drawn) {
+                                    keyOut << "FAIL: the keyframe timeline did not work\n";
+                                    selfTest.result = 1;
+                                }
+                                controller.play();
+                                controller.openPreset(QStringLiteral("ground-mist"));
+                            }
                             // The Photoshop link: a .psd as a layer's picture,
                             // then saved again (written aside and renamed over,
                             // as Photoshop does) and picked up on its own.

@@ -758,6 +758,31 @@ std::shared_ptr<const EmitterProgram> compileLayer(const Effect& effect, const L
         }
     }
 
+    // ------------------------------------------------------------ keyframes
+    double emissionMost = 1.0;
+    for (const Track& t : layer.tracks) {
+        const int c = channelIndex(t.channel);
+        if (c < 0 || t.keys.empty()) {
+            continue;
+        }
+        if (c == kChannelZ && e->flat) {
+            continue;  // 2D has no depth
+        }
+        e->tracks[static_cast<std::size_t>(c)] = tidyKeys(t.keys);
+        e->animated = true;
+        if (c == kChannelX || c == kChannelY || c == kChannelZ || c == kChannelTurn) {
+            e->movesBirth = true;
+        }
+        if (c == kChannelEmission || c == kChannelSpeed || c == kChannelSize) {
+            e->scalesBirth = true;
+        }
+        if (c == kChannelEmission) {
+            double low = 0.0, high = 0.0;
+            trackRange(e->tracks[static_cast<std::size_t>(c)], low, high);
+            emissionMost = std::clamp(high, 1.0, keyframeChannels()[static_cast<std::size_t>(c)].maximum);
+        }
+    }
+
     // ------------------------------------------------------------- capacity
     // Two upper bounds on how many particles can be alive at once; the
     // smaller is the one that matters.
@@ -774,6 +799,9 @@ std::shared_ptr<const EmitterProgram> compileLayer(const Effect& effect, const L
         for (const auto& b : e->bursts) {
             burstTotal += b.count;
         }
+        // Keyed Emission can ask for more than is set: room for its most.
+        burstTotal *= emissionMost;
+        maxRate *= emissionMost;
         const double passes =
             e->loop ? std::ceil(e->maxLifetime / e->effectDuration) + 1.0 : 1.0;
         const double byPass = (std::ceil(maxRate * e->duration) + burstTotal) * passes;

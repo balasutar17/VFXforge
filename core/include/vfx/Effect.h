@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "vfx/Id.h"
+#include "vfx/Keyframes.h"
 #include "vfx/Metadata.h"
 #include "vfx/Value.h"
 
@@ -82,8 +83,13 @@ struct Layer {
     std::string group;
     std::vector<SimpleControl> controls;
     std::vector<Module> modules;
+    // Settings animated over time (see Keyframes.h): at most one track per
+    // channel, none for a layer that is not animated.
+    std::vector<Track> tracks;
     Extras extra;
 };
+
+const Track* findTrack(const Layer& layer, std::string_view channel);
 
 struct Effect {
     Id id;

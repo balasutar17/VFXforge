@@ -200,6 +200,9 @@ public:
     // effect when nothing else uses it.
     Status clearSound(Id layer);
     // A Camera Impact (shake and flash) on a layer, and taking it off. One step to undo each.
+    // Replaces the keyframes of one animated setting of a layer; no keys
+    // stops it being animated (see vfx/Keyframes.h).
+    Status setKeys(Id layer, std::string_view channel, std::vector<Keyframe> keys, std::string label = {});
     Status addImpact(Id layer);
     Status clearImpact(Id layer);
 

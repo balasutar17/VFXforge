@@ -92,6 +92,11 @@ class AppController : public QObject {
     // The camera impacts at this moment: x, y (units), roll (degrees),
     // flash (0 to 1), flashColor, flashBehind.
     Q_PROPERTY(QVariantMap cameraKick READ cameraKick NOTIFY cameraKickChanged)
+    // The selected layer's animated settings (see vfx/Keyframes.h): one
+    // entry per channel it can animate, with its keys and curve handles.
+    Q_PROPERTY(QVariantList keyTracks READ keyTracks NOTIFY keysChanged)
+    Q_PROPERTY(double keyLayerStart READ keyLayerStart NOTIFY keysChanged)
+    Q_PROPERTY(double keyLayerDuration READ keyLayerDuration NOTIFY keysChanged)
     Q_PROPERTY(int frame READ frame NOTIFY frameChanged)
     Q_PROPERTY(int particleCount READ particleCount NOTIFY frameChanged)
     Q_PROPERTY(int framesPerSecond READ framesPerSecond NOTIFY frameChanged)
@@ -459,6 +464,24 @@ public:
     Q_INVOKABLE void setSoundChoice(const QString& key, const QString& value);
     Q_INVOKABLE void setSoundFlag(const QString& key, bool value);
     // The selected layer's Camera Impact (shake and impact flash).
+    // Keyframes of the selected layer. Times are seconds from the layer's
+    // start; keys are maps of t, v, in, out, inSpeed, inInfluence, outSpeed,
+    // outInfluence, as keyTracks gives them.
+    QVariantList keyTracks() const;
+    double keyLayerStart() const;
+    double keyLayerDuration() const;
+    Q_INVOKABLE double keyValueAt(const QString& channel, double layerTime) const;
+    Q_INVOKABLE QVariantList sampleKeys(const QString& channel, double from, double to, int count) const;
+    Q_INVOKABLE void setKeys(const QString& channel, const QVariantList& keys, const QString& label = QString());
+    // A key at the playhead: added with the value there, or taken away.
+    Q_INVOKABLE void toggleKeyHere(const QString& channel);
+    // Sets the value at the playhead, keying it (the first key starts the animation).
+    Q_INVOKABLE void setValueHere(const QString& channel, double value);
+    Q_INVOKABLE void easeKeys(const QString& channel, const QVariantList& indexes, const QString& ease);
+    Q_INVOKABLE void deleteKeys(const QString& channel, const QVariantList& indexes);
+    Q_INVOKABLE void clearKeys(const QString& channel);
+    // The playhead to the key before or after it (direction -1 or 1) on a channel.
+    Q_INVOKABLE void jumpToKey(const QString& channel, int direction);
     Q_INVOKABLE void addImpact();
     Q_INVOKABLE void clearImpact();
     Q_INVOKABLE void setImpactNumber(const QString& key, double value);
@@ -523,6 +546,7 @@ signals:
     void playbackChanged();
     void frameChanged();
     void cameraKickChanged();
+    void keysChanged();
     void messageChanged();
     // The picture needs drawing again.
     void redraw();

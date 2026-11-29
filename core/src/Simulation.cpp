@@ -513,7 +513,10 @@ void Simulation::Emitter::emit(std::int64_t inPass, double a, double b, double b
     // Steady emission. Whole particles are released as the running total
     // crosses each whole number, spread evenly through the interval.
     const auto middle = static_cast<float>(((ta + tb) * 0.5) / e.duration);
-    const double rate = static_cast<double>(sample(e.rate, rateRandom, middle));
+    double rate = static_cast<double>(sample(e.rate, rateRandom, middle));
+    if (e.scalesBirth && !e.tracks[kChannelEmission].empty()) {
+        rate *= e.track(kChannelEmission, (ta + tb) * 0.5);
+    }
     if (rate > 0.0) {
         carried += rate * (tb - ta);
         if (carried >= 1.0) {
@@ -542,7 +545,12 @@ void Simulation::Emitter::emit(std::int64_t inPass, double a, double b, double b
         if (burst.time >= ta && burst.time < tb) {
             const double offset = (layerStart + burst.time) - t0;
             const auto progress = static_cast<float>(burst.time / e.duration);
-            for (std::uint32_t i = 0; i < burst.count; ++i) {
+            std::uint32_t amount = burst.count;
+            if (e.scalesBirth && !e.tracks[kChannelEmission].empty()) {
+                amount = static_cast<std::uint32_t>(
+                    std::floor(static_cast<double>(burst.count) * e.track(kChannelEmission, burst.time) + 0.5));
+            }
+            for (std::uint32_t i = 0; i < amount; ++i) {
                 spawn(inPass, offset, progress);
             }
         }
@@ -570,8 +578,18 @@ void Simulation::Emitter::spawn(std::int64_t inPass, double offset, float progre
     if (!(lifetime > 1e-4f)) {
         lifetime = 1e-4f;
     }
-    const float speed = sample(e.speed, random(kChSpeed), progress);
+    float speed = sample(e.speed, random(kChSpeed), progress);
     float size = sample(e.size, random(kChSize), progress);
+    // Keyed settings are read at the moment of birth, in the layer's time.
+    const double bornAt = static_cast<double>(progress) * e.duration;
+    if (e.scalesBirth) {
+        if (!e.tracks[kChannelSpeed].empty()) {
+            speed *= static_cast<float>(e.track(kChannelSpeed, bornAt));
+        }
+        if (!e.tracks[kChannelSize].empty()) {
+            size *= static_cast<float>(e.track(kChannelSize, bornAt));
+        }
+    }
     float alpha = e.color[3];
     // Only drawn when it is not the plain 1 every older effect has, so that
     // nothing about those changes.
@@ -910,6 +928,20 @@ void Simulation::Emitter::spawn(std::int64_t inPass, double offset, float progre
         clipped = e.step;
     }
 
+    if (e.movesBirth && !origin) {
+        // The emitter turned and moved by its keys: its shape and direction
+        // turn about its middle, then the whole of it is carried along.
+        if (!e.tracks[kChannelTurn].empty()) {
+            double s = 0.0, c = 1.0;
+            det::sinCos(e.track(kChannelTurn, bornAt) * det::kDegreesToRadians, s, c);
+            const auto sf = static_cast<float>(s), cf = static_cast<float>(c);
+            pos = det::Vec3f{cf * pos.x - sf * pos.y, sf * pos.x + cf * pos.y, pos.z};
+            dir = det::Vec3f{cf * dir.x - sf * dir.y, sf * dir.x + cf * dir.y, dir.z};
+        }
+        pos = det::Vec3f{pos.x + static_cast<float>(e.track(kChannelX, bornAt)),
+                         pos.y + static_cast<float>(e.track(kChannelY, bornAt)),
+                         pos.z + static_cast<float>(e.track(kChannelZ, bornAt))};
+    }
     if (e.offset) {
         // Only when set, so effects without one keep their exact bits.
         pos = det::Vec3f{pos.x + e.offsetX, pos.y + e.offsetY, pos.z + e.offsetZ};
@@ -1258,6 +1290,21 @@ void Simulation::extract(RenderFrame& frame) const {
             } else {
                 out.ease = 1.0f;
                 out.life = 0.0f;
+            }
+        }
+        // Keyed Opacity and Glow act on the whole layer as it is now.
+        if (e.animated && (!e.tracks[kChannelOpacity].empty() || !e.tracks[kChannelGlow].empty())) {
+            const double now = static_cast<double>(isHeld ? em.heldStep : step_) * e.step;
+            const double inPass = e.loop ? now - std::floor(now / e.effectDuration) * e.effectDuration : now;
+            const double layerTime = inPass - e.start;
+            if (!e.tracks[kChannelGlow].empty()) {
+                frame.batches.back().glow *= static_cast<float>(e.track(kChannelGlow, layerTime));
+            }
+            if (!e.tracks[kChannelOpacity].empty()) {
+                const auto fade = static_cast<float>(e.track(kChannelOpacity, layerTime));
+                for (std::uint32_t i = 0; i < shown; ++i) {
+                    frame.instances[at + i].a *= fade;
+                }
             }
         }
         at += shown;

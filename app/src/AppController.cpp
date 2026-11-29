@@ -1,6 +1,7 @@
 #include "AppController.h"
 
 #include <algorithm>
+#include <limits>
 #include <cmath>
 #include <cstring>
 #include <filesystem>
@@ -259,6 +260,8 @@ AppController::AppController(QObject* parent) : QObject(parent) {
     inboxTimer_->start();
 #endif
     connect(this, &AppController::documentChanged, budgetTimer_, qOverload<>(&QTimer::start));
+    connect(this, &AppController::documentChanged, this, &AppController::keysChanged);
+    connect(this, &AppController::selectionChanged, this, &AppController::keysChanged);
     measureBudget();
     say(QStringLiteral("Ready. Pick an effect from the library, or shape this one with the controls on the right."));
 }
@@ -2250,6 +2253,286 @@ vfx::Id AppController::impactModuleId() const {
         }
     }
     return {};
+}
+
+// ------------------------------------------------------------ keyframes
+
+namespace {
+
+QVariantMap keyToMap(const vfx::Keyframe& k) {
+    QVariantMap m;
+    m.insert(QStringLiteral("t"), k.time);
+    m.insert(QStringLiteral("v"), k.value);
+    const auto name = [](vfx::KeyInterp i) {
+        return i == vfx::KeyInterp::Bezier ? QStringLiteral("bezier")
+             : i == vfx::KeyInterp::Hold   ? QStringLiteral("hold")
+                                           : QStringLiteral("linear");
+    };
+    m.insert(QStringLiteral("in"), name(k.in));
+    m.insert(QStringLiteral("out"), name(k.out));
+    m.insert(QStringLiteral("inSpeed"), k.inSpeed);
+    m.insert(QStringLiteral("inInfluence"), k.inInfluence);
+    m.insert(QStringLiteral("outSpeed"), k.outSpeed);
+    m.insert(QStringLiteral("outInfluence"), k.outInfluence);
+    return m;
+}
+
+vfx::Keyframe keyFromMap(const QVariantMap& m) {
+    vfx::Keyframe k;
+    k.time = m.value(QStringLiteral("t")).toDouble();
+    k.value = m.value(QStringLiteral("v")).toDouble();
+    const auto interp = [&](const char* key) {
+        const QString text = m.value(QString::fromLatin1(key)).toString();
+        return text == QStringLiteral("bezier") ? vfx::KeyInterp::Bezier
+             : text == QStringLiteral("hold")   ? vfx::KeyInterp::Hold
+                                                : vfx::KeyInterp::Linear;
+    };
+    k.in = interp("in");
+    k.out = interp("out");
+    k.inSpeed = m.value(QStringLiteral("inSpeed"), 0.0).toDouble();
+    k.outSpeed = m.value(QStringLiteral("outSpeed"), 0.0).toDouble();
+    k.inInfluence = m.value(QStringLiteral("inInfluence"), 1.0 / 3.0).toDouble();
+    k.outInfluence = m.value(QStringLiteral("outInfluence"), 1.0 / 3.0).toDouble();
+    return k;
+}
+
+std::vector<vfx::Keyframe> keysOf(const vfx::Layer* layer, const std::string& channel) {
+    const vfx::Track* t = layer ? vfx::findTrack(*layer, channel) : nullptr;
+    return t ? t->keys : std::vector<vfx::Keyframe>{};
+}
+
+}  // namespace
+
+QVariantList AppController::keyTracks() const {
+    QVariantList out;
+    const vfx::Layer* layer = vfx::findLayer(session_.effect(), selectedLayerId());
+    if (!layer) {
+        return out;
+    }
+    const bool flat = session_.effect().space != "3d";
+    for (const vfx::KeyChannel& c : vfx::keyframeChannels()) {
+        if (c.threeDOnly && flat) {
+            continue;
+        }
+        const auto keys = keysOf(layer, c.key);
+        QVariantMap m;
+        m.insert(QStringLiteral("key"), QString::fromLatin1(c.key));
+        m.insert(QStringLiteral("label"), QString::fromLatin1(c.label));
+        m.insert(QStringLiteral("help"), QString::fromLatin1(c.help));
+        m.insert(QStringLiteral("percent"), c.percent);
+        m.insert(QStringLiteral("resting"), c.resting);
+        m.insert(QStringLiteral("minimum"), c.minimum);
+        m.insert(QStringLiteral("maximum"), c.maximum);
+        m.insert(QStringLiteral("animated"), !keys.empty());
+        QVariantList list, handles;
+        for (std::size_t i = 0; i < keys.size(); ++i) {
+            list.append(keyToMap(keys[i]));
+            QVariantMap h;
+            double t1 = 0, v1 = 0, t2 = 0, v2 = 0;
+            const bool curve = vfx::curveHandles(keys, i, t1, v1, t2, v2);
+            h.insert(QStringLiteral("curve"), curve);
+            h.insert(QStringLiteral("t1"), t1);
+            h.insert(QStringLiteral("v1"), v1);
+            h.insert(QStringLiteral("t2"), t2);
+            h.insert(QStringLiteral("v2"), v2);
+            handles.append(h);
+        }
+        double low = c.resting, high = c.resting;
+        if (!keys.empty()) {
+            vfx::trackRange(keys, low, high);
+        }
+        m.insert(QStringLiteral("keys"), list);
+        m.insert(QStringLiteral("handles"), handles);
+        m.insert(QStringLiteral("low"), low);
+        m.insert(QStringLiteral("high"), high);
+        out.append(m);
+    }
+    return out;
+}
+
+double AppController::keyLayerStart() const {
+    const vfx::Layer* layer = vfx::findLayer(session_.effect(), selectedLayerId());
+    return layer ? std::max(0.0, layer->start) : 0.0;
+}
+
+double AppController::keyLayerDuration() const {
+    const vfx::Layer* layer = vfx::findLayer(session_.effect(), selectedLayerId());
+    return layer ? layer->duration : session_.effect().duration;
+}
+
+double AppController::keyValueAt(const QString& channel, double layerTime) const {
+    const vfx::KeyChannel* c = vfx::findChannel(utf8(channel));
+    if (!c) {
+        return 0.0;
+    }
+    const auto keys = keysOf(vfx::findLayer(session_.effect(), selectedLayerId()), c->key);
+    return std::clamp(vfx::evalTrack(keys, layerTime, c->resting), c->minimum, c->maximum);
+}
+
+QVariantList AppController::sampleKeys(const QString& channel, double from, double to, int count) const {
+    QVariantList out;
+    const vfx::KeyChannel* c = vfx::findChannel(utf8(channel));
+    if (!c || count < 2 || count > 4096) {
+        return out;
+    }
+    const auto keys = keysOf(vfx::findLayer(session_.effect(), selectedLayerId()), c->key);
+    for (int i = 0; i < count; ++i) {
+        const double t = from + (to - from) * i / (count - 1);
+        out.append(vfx::evalTrack(keys, t, c->resting));
+    }
+    return out;
+}
+
+void AppController::setKeys(const QString& channel, const QVariantList& keys, const QString& label) {
+    std::vector<vfx::Keyframe> list;
+    list.reserve(static_cast<std::size_t>(keys.size()));
+    for (const QVariant& k : keys) {
+        list.push_back(keyFromMap(k.toMap()));
+    }
+    if (report(session_.setKeys(selectedLayerId(), utf8(channel), std::move(list), utf8(label)))) {
+        changed(Values);
+    } else {
+        emit keysChanged();
+    }
+}
+
+void AppController::toggleKeyHere(const QString& channel) {
+    const vfx::KeyChannel* c = vfx::findChannel(utf8(channel));
+    if (!c) {
+        return;
+    }
+    auto keys = keysOf(vfx::findLayer(session_.effect(), selectedLayerId()), c->key);
+    const double here = session_.clock().displayTime() - keyLayerStart();
+    const double frame = 0.5 / std::max(1.0, session_.effect().frameRate);
+    for (auto it = keys.begin(); it != keys.end(); ++it) {
+        if (std::fabs(it->time - here) < frame) {
+            keys.erase(it);
+            report(session_.setKeys(selectedLayerId(), c->key, std::move(keys),
+                                    std::string("Remove ") + c->label + " Key"));
+            changed(Values);
+            return;
+        }
+    }
+    vfx::Keyframe k;
+    k.time = here;
+    k.value = std::clamp(vfx::evalTrack(keys, here, c->resting), c->minimum, c->maximum);
+    // A new key between two curved ones bends with them.
+    if (!keys.empty() && keys.front().time < here && keys.back().time > here) {
+        for (std::size_t i = 0; i + 1 < keys.size(); ++i) {
+            if (keys[i].time < here && keys[i + 1].time > here && keys[i].out == vfx::KeyInterp::Bezier) {
+                k.in = k.out = vfx::KeyInterp::Bezier;
+            }
+        }
+    }
+    keys.push_back(k);
+    keys = vfx::tidyKeys(std::move(keys));
+    if (k.in == vfx::KeyInterp::Bezier) {
+        for (std::size_t i = 0; i < keys.size(); ++i) {
+            if (keys[i].time == k.time) {
+                vfx::applyEase(keys, i, vfx::KeyEase::Smooth);
+            }
+        }
+    }
+    report(session_.setKeys(selectedLayerId(), c->key, std::move(keys), std::string("Add ") + c->label + " Key"));
+    changed(Values);
+}
+
+void AppController::setValueHere(const QString& channel, double value) {
+    const vfx::KeyChannel* c = vfx::findChannel(utf8(channel));
+    if (!c || !std::isfinite(value)) {
+        emit keysChanged();
+        return;
+    }
+    value = std::clamp(value, c->minimum, c->maximum);
+    auto keys = keysOf(vfx::findLayer(session_.effect(), selectedLayerId()), c->key);
+    const double here = session_.clock().displayTime() - keyLayerStart();
+    const double frame = 0.5 / std::max(1.0, session_.effect().frameRate);
+    bool found = false;
+    for (auto& k : keys) {
+        if (std::fabs(k.time - here) < frame) {
+            k.value = value;
+            found = true;
+        }
+    }
+    if (!found) {
+        vfx::Keyframe k;
+        k.time = here;
+        k.value = value;
+        keys.push_back(k);
+    }
+    report(session_.setKeys(selectedLayerId(), c->key, std::move(keys), std::string("Key ") + c->label));
+    changed(Values);
+}
+
+void AppController::easeKeys(const QString& channel, const QVariantList& indexes, const QString& ease) {
+    const vfx::KeyChannel* c = vfx::findChannel(utf8(channel));
+    if (!c) {
+        return;
+    }
+    auto keys = keysOf(vfx::findLayer(session_.effect(), selectedLayerId()), c->key);
+    const vfx::KeyEase kind = vfx::easeFromName(utf8(ease));
+    for (const QVariant& i : indexes) {
+        const int at = i.toInt();
+        if (at >= 0 && at < static_cast<int>(keys.size())) {
+            vfx::applyEase(keys, static_cast<std::size_t>(at), kind);
+        }
+    }
+    static const char* names[] = {"Linear", "Easy Ease", "Ease In", "Ease Out", "Hold", "Smooth"};
+    report(session_.setKeys(selectedLayerId(), c->key, std::move(keys),
+                            std::string(names[static_cast<int>(kind)]) + " " + c->label + " Keys"));
+    changed(Values);
+}
+
+void AppController::deleteKeys(const QString& channel, const QVariantList& indexes) {
+    const vfx::KeyChannel* c = vfx::findChannel(utf8(channel));
+    if (!c) {
+        return;
+    }
+    auto keys = keysOf(vfx::findLayer(session_.effect(), selectedLayerId()), c->key);
+    std::vector<int> gone;
+    for (const QVariant& i : indexes) {
+        gone.push_back(i.toInt());
+    }
+    std::sort(gone.rbegin(), gone.rend());
+    gone.erase(std::unique(gone.begin(), gone.end()), gone.end());
+    for (int at : gone) {
+        if (at >= 0 && at < static_cast<int>(keys.size())) {
+            keys.erase(keys.begin() + at);
+        }
+    }
+    report(session_.setKeys(selectedLayerId(), c->key, std::move(keys), std::string("Delete ") + c->label + " Keys"));
+    changed(Values);
+}
+
+void AppController::clearKeys(const QString& channel) {
+    const vfx::KeyChannel* c = vfx::findChannel(utf8(channel));
+    if (!c) {
+        return;
+    }
+    report(session_.setKeys(selectedLayerId(), c->key, {}, std::string("Stop Animating ") + c->label));
+    changed(Values);
+}
+
+void AppController::jumpToKey(const QString& channel, int direction) {
+    const vfx::KeyChannel* c = vfx::findChannel(utf8(channel));
+    if (!c) {
+        return;
+    }
+    const auto keys = keysOf(vfx::findLayer(session_.effect(), selectedLayerId()), c->key);
+    const double start = keyLayerStart();
+    const double here = session_.clock().displayTime();
+    const double frame = 0.5 / std::max(1.0, session_.effect().frameRate);
+    double best = std::numeric_limits<double>::quiet_NaN();
+    for (const auto& k : keys) {
+        const double at = start + k.time;
+        if (direction < 0 ? at < here - frame && !(at <= best) : at > here + frame && !(at >= best)) {
+            best = at;
+        }
+    }
+    if (std::isfinite(best)) {
+        pause();
+        seek(std::clamp(best, 0.0, session_.effect().duration));
+    }
 }
 
 QVariantMap AppController::impactInfo() const {

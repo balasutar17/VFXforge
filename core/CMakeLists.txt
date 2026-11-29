@@ -10,6 +10,7 @@ add_library(vfx_core STATIC
     src/CommandStack.cpp
     src/Commands.cpp
     src/Compile.cpp
+    src/Keyframes.cpp
     src/DetMath.cpp
     src/Document.cpp
     src/Effect.cpp

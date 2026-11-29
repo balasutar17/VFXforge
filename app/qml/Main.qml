@@ -117,6 +117,7 @@ ApplicationWindow {
     Shortcut { enabled: !root.asking; sequence: "Ctrl+G"; onActivated: app.groupSelection() }
     Shortcut { enabled: !root.asking; sequence: "Ctrl+Shift+G"; onActivated: app.ungroupSelection() }
     Shortcut { enabled: !root.asking; sequence: "Ctrl+D"; onActivated: app.duplicateSelection() }
+    Shortcut { enabled: !root.asking && !app.libraryOpen; sequence: "K"; onActivated: keyframePanel.open = !keyframePanel.open }
 
     // The menu of the layer list: right-click a layer or a group heading. It
     // acts on what is selected (a row outside the selection becomes the
@@ -1538,6 +1539,33 @@ ApplicationWindow {
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.line }
 
+                // ---- the keyframe timeline and graph editor, when open
+                KeyframePanel {
+                    id: keyframePanel
+                    property bool open: false
+                    property real panelHeight: theme.touch ? 330 : 260
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: open ? panelHeight : 0
+                    visible: open
+                    // Drag its top edge to make it taller or shorter.
+                    MouseArea {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 5 + theme.hitSlop
+                        cursorShape: Qt.SizeVerCursor
+                        property real startY: 0
+                        property real startH: 0
+                        onPressed: function(mouse) {
+                            startY = mapToItem(null, mouse.x, mouse.y).y
+                            startH = keyframePanel.panelHeight
+                        }
+                        onPositionChanged: function(mouse) {
+                            var y = mapToItem(null, mouse.x, mouse.y).y
+                            keyframePanel.panelHeight = Math.max(140, Math.min(root.height * 0.6, startH + startY - y))
+                        }
+                    }
+                }
+
                 // ---- transport: the scrub bar, then the buttons
                 Rectangle {
                     id: transportBar
@@ -1586,6 +1614,14 @@ ApplicationWindow {
                         }
                         VButton { Layout.preferredWidth: 30; text: "\u2039"; tip: "Back one frame (,)"; onClicked: app.stepFrames(-1) }
                         VButton { Layout.preferredWidth: 30; text: "\u203a"; tip: "Forward one frame (.)"; onClicked: app.stepFrames(1) }
+                        VButton {
+                            objectName: "keysButton"
+                            Layout.leftMargin: 4
+                            checked: keyframePanel.open
+                            text: "\u25c6 Keys"
+                            tip: "The keyframe timeline and graph editor: animate where the selected layer is, how it turns, emits, sizes and fades over time (K)"
+                            onClicked: keyframePanel.open = !keyframePanel.open
+                        }
 
                         Text {
                             Layout.fillWidth: true

@@ -204,6 +204,80 @@ void SetPropertyCommand::merge(const Command& later) {
 
 bool SetPropertyCommand::isNoOp() const { return oldValue_ == newValue_; }
 
+// --------------------------------------------------------- SetTrackCommand
+
+SetTrackCommand::SetTrackCommand(Id layer, std::string channel, std::vector<Keyframe> keys, std::string label)
+    : layer_(layer), channel_(std::move(channel)), newKeys_(tidyKeys(std::move(keys))), label_(std::move(label)) {}
+
+std::string SetTrackCommand::name() const {
+    if (!label_.empty()) {
+        return label_;
+    }
+    const KeyChannel* c = findChannel(channel_);
+    return std::string("Change ") + (c ? c->label : channel_.c_str()) + " Keyframes";
+}
+
+void SetTrackCommand::write(Document& document, const std::vector<Keyframe>& keys, bool present, int index) {
+    Layer* layer = findLayer(edit(document), layer_);
+    if (!layer) {
+        return;
+    }
+    auto& tracks = layer->tracks;
+    auto it = std::find_if(tracks.begin(), tracks.end(), [&](const Track& t) { return t.channel == channel_; });
+    if (!present) {
+        if (it != tracks.end()) {
+            tracks.erase(it);
+        }
+    } else if (it != tracks.end()) {
+        it->keys = keys;
+    } else {
+        // Back where it was, or in the timeline's order.
+        Track t{channel_, keys};
+        int at = index;
+        if (at < 0) {
+            const int mine = channelIndex(channel_);
+            at = 0;
+            while (at < static_cast<int>(tracks.size()) && channelIndex(tracks[static_cast<std::size_t>(at)].channel) <= mine) {
+                ++at;
+            }
+        }
+        at = std::clamp(at, 0, static_cast<int>(tracks.size()));
+        tracks.insert(tracks.begin() + at, std::move(t));
+    }
+    notify(document, Change{Change::Kind::Property, layer_, {}, {}, "keyframes"});
+}
+
+Status SetTrackCommand::apply(Document& document) {
+    const Layer* layer = findLayer(document.effect(), layer_);
+    if (!layer) {
+        return missingLayer();
+    }
+    if (!findChannel(channel_)) {
+        return makeError("\"" + channel_ + "\" is not something a layer can animate.");
+    }
+    hadTrack_ = false;
+    index_ = -1;
+    oldKeys_.clear();
+    for (std::size_t i = 0; i < layer->tracks.size(); ++i) {
+        if (layer->tracks[i].channel == channel_) {
+            hadTrack_ = true;
+            index_ = static_cast<int>(i);
+            oldKeys_ = layer->tracks[i].keys;
+        }
+    }
+    write(document, newKeys_, !newKeys_.empty(), -1);
+    return {};
+}
+
+void SetTrackCommand::revert(Document& document) { write(document, oldKeys_, hadTrack_, index_); }
+
+bool SetTrackCommand::canMerge(const Command& later) const {
+    const auto* other = dynamic_cast<const SetTrackCommand*>(&later);
+    return other && other->layer_ == layer_ && other->channel_ == channel_;
+}
+
+void SetTrackCommand::merge(const Command& later) { newKeys_ = static_cast<const SetTrackCommand&>(later).newKeys_; }
+
 // -------------------------------------------------------- AddLayerCommand
 
 AddLayerCommand::AddLayerCommand(Layer layer, int index)

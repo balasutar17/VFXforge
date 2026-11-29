@@ -2254,6 +2254,67 @@ Effect cometTrail(const IdSource& id) {
     return e;
 }
 
+// ---- Keyframed: settings animated on the timeline (see vfx/Keyframes.h).
+
+// The flight of the fly-by comet: across from left to right, rising and
+// falling on the way, slow to start and slow to stop.
+Make& comet(Make& m) {
+    return m.key("x", 0.0, -3.6).key("x", 1.6, 3.6)
+            .key("y", 0.0, -0.6).key("y", 0.8, 0.9, KeyEase::Smooth).key("y", 1.6, -0.6)
+            .key("opacity", 0.0, 0.0, KeyEase::Linear).key("opacity", 0.15, 1.0, KeyEase::Linear)
+            .key("opacity", 1.7, 1.0, KeyEase::Linear).key("opacity", 2.0, 0.0, KeyEase::Linear);
+}
+
+Effect flyByComet(const IdSource& id) {
+    Effect e = begin(id, "Fly-by Comet", 2.0);
+    // Born where the head is, the tail stays behind as it flies on.
+    add(e, comet(Make(id, "Head").rate(160).life(0.05, 0.08).speed(0, 0).size(0.5, 0.6).color(0xfff2c0).gravity(0, 0)
+                     .additive().glow(2.2)));
+    add(e, comet(Make(id, "Glow tail").rate(220).life(0.25, 0.4).speed(0, 0).size(0.3, 0.42).color(0xff8a2a, 0.55)
+                     .gravity(0, 0).sizeOver({{0, 1}, {1, 0.2}}).fade({{0, 1}, {1, 0}}).additive()));
+    add(e, comet(Make(id, "Sparks").rate(320).life(0.4, 0.9).speed(0.1, 0.5).aim(90, 180).size(0.03, 0.07)
+                     .color(0xffd77a).gravity(0, -0.6).drag(1.5).fade({{0, 1}, {1, 0}}).additive().glow(2.0)));
+    return e;
+}
+
+Effect sweepingSpray(const IdSource& id) {
+    Effect e = begin(id, "Sweeping Spray", 3.0);
+    // A fountain that turns from side to side, easing at each end of its sweep.
+    auto sweep = [](Make& m) -> Make& {
+        return m.key("turn", 0.0, -35.0).key("turn", 1.5, 35.0).key("turn", 3.0, -35.0)
+                .key("emission", 0.0, 0.6, KeyEase::Smooth).key("emission", 0.75, 1.4, KeyEase::Smooth)
+                .key("emission", 1.5, 0.6, KeyEase::Smooth).key("emission", 2.25, 1.4, KeyEase::Smooth)
+                .key("emission", 3.0, 0.6, KeyEase::Smooth);
+    };
+    add(e, sweep(Make(id, "Spray").rate(140).life(0.9, 1.3).speed(4.5, 5.5).aim(90, 6).size(0.06, 0.12)
+                     .color(0x7fd4ff).gravity(0, -6.5).fade({{0, 1}, {0.7, 1}, {1, 0}}).additive().glow(1.4).streak(0.03)));
+    add(e, sweep(Make(id, "Mist").rate(40).life(0.8, 1.2).speed(2.5, 3.5).aim(90, 12).size(0.3, 0.5).color(0xbfe8ff, 0.35)
+                     .gravity(0, -3.5).sizeOver({{0, 0.5}, {1, 1.4}}).fade({{0, 0}, {0.2, 1}, {1, 0}}).look("smoke")));
+    return e;
+}
+
+Effect chargeUp(const IdSource& id) {
+    Effect e = begin(id, "Charge Up", 2.0);
+    // Energy gathers faster and brighter, holds for a breath, then lets go.
+    PointList ring;
+    for (int i = 0; i < 48; ++i) {
+        const double a = i * 6.283185307179586 / 48.0;
+        ring.points.push_back(Point2{1.6 * std::cos(a), 1.6 * std::sin(a)});
+    }
+    add(e, Make(id, "Gathering").rate(60).path(ring).sendOut().life(0.35, 0.42).speed(-4.2, -3.8)
+               .size(0.04, 0.08).color(0x9fe0ff).gravity(0, 0).fade({{0, 0}, {0.3, 1}, {1, 1}}).additive().glow(2.0)
+               .streak(0.04)
+               .key("emission", 0.0, 0.2, KeyEase::EaseIn).key("emission", 1.2, 3.0, KeyEase::Ease)
+               .key("emission", 1.35, 0.0, KeyEase::Hold));
+    add(e, Make(id, "Core").rate(40).life(0.15, 0.2).speed(0, 0).size(0.5, 0.6).color(0xd8f4ff).gravity(0, 0).additive()
+               .key("size", 0.0, 0.3, KeyEase::EaseIn).key("size", 1.3, 1.6, KeyEase::Linear)
+               .key("glow", 0.0, 0.5, KeyEase::EaseIn).key("glow", 1.3, 2.5, KeyEase::Linear)
+               .key("opacity", 1.3, 1.0, KeyEase::EaseOut).key("opacity", 1.55, 0.0));
+    add(e, Make(id, "Release").burst(60, 1.32).life(0.3, 0.6).speed(5, 9).aim(90, 180).size(0.05, 0.1).color(0xc8eeff)
+               .gravity(0, 0).drag(3).fade({{0, 1}, {1, 0}}).additive().glow(2.2).streak(0.04));
+    return e;
+}
+
 // ---- Sabers and beams, after the saber styles Bala sent: a straight line
 // of light with a core, a glow and its own character.
 
@@ -3575,6 +3636,9 @@ const std::vector<Entry>& table() {
         {describe("win-frame-flash", "Win Frame Flash", "Energy Frames", "A winning symbol's frame fills with light, flashes and settles.", 0, 0, 3.4f, 0.15), winFrameFlash},
         {describe("sun-orb", "Sun Orb", "Energy Frames", "A blazing orb with flares and crackling filaments.", 0, 0, 3.4f, 1.0), sunOrb},
         {describe("comet-trail", "Comet Trail", "Energy Frames", "A comet running along an arc, trailing glitter.", 0, 0, 3.0f, 0.9), cometTrail},
+        {describe("fly-by-comet", "Fly-by Comet", "Keyframed", "A comet flying across on eased keys, its tail left behind in the air.", 0, 0, 5.0f, 0.9), flyByComet},
+        {describe("sweeping-spray", "Sweeping Spray", "Keyframed", "A fountain turning from side to side, pulsing as it sweeps.", 0, 1.0f, 7.0f, 1.2), sweepingSpray},
+        {describe("charge-up", "Charge Up", "Keyframed", "Energy gathers faster and brighter, holds, then lets go.", 0, 0, 5.0f, 1.25), chargeUp},
         {describe("saber-blue", "Saber Blue", "Sabers and Beams", "A clean blue blade of light.", 0, 0, 3.0f, 0.5), saberBlue},
         {describe("saber-arc-reactor", "Saber Arc Reactor", "Sabers and Beams", "A white blade in blue glow, crackling.", 0, 0, 3.0f, 0.5), saberArc},
         {describe("saber-burning", "Saber Burning", "Sabers and Beams", "An orange blade licked by flames.", 0, 0, 3.0f, 0.5), saberBurning},

@@ -7,6 +7,7 @@
 // a GPU backend, an exporter or an engine runtime, without locking.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -16,6 +17,7 @@
 #include "vfx/Document.h"
 #include "vfx/Effect.h"
 #include "vfx/Id.h"
+#include "vfx/Keyframes.h"
 
 namespace vfx {
 
@@ -340,6 +342,24 @@ struct EmitterProgram {
     // drawing held until the next, as hand-drawn animation is ("on twos" is
     // 12). 0 means every step is shown.
     float hold = 0;
+
+    // Keyframed settings (see Keyframes.h), indexed by channel; times are
+    // seconds from the layer's start. Empty for one that is not animated.
+    std::array<std::vector<Keyframe>, kChannelCount> tracks;
+    bool animated = false;      // any track at all
+    bool movesBirth = false;    // position or turn: where and which way particles are born
+    bool scalesBirth = false;   // emission, speed or size
+
+    // A track's value at a moment of the layer's time, or its resting value.
+    double track(int channel, double layerTime) const {
+        const auto& keys = tracks[static_cast<std::size_t>(channel)];
+        if (keys.empty()) {
+            return keyframeChannels()[static_cast<std::size_t>(channel)].resting;
+        }
+        const KeyChannel& c = keyframeChannels()[static_cast<std::size_t>(channel)];
+        const double v = evalTrack(keys, layerTime, c.resting);
+        return v < c.minimum ? c.minimum : (v > c.maximum ? c.maximum : v);
+    }
 
     // Limits worked out at compile time, so stepping never allocates memory.
     double maxLifetime = 0;

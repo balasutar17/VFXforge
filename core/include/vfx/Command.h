@@ -72,6 +72,32 @@ private:
     std::string label_;
 };
 
+// Replaces the keyframes of one animated setting of a layer (see
+// Keyframes.h). No keys stops it being animated. While a transaction is
+// open, edits to the same track (dragging a key) undo as one step.
+class SetTrackCommand final : public Command {
+public:
+    SetTrackCommand(Id layer, std::string channel, std::vector<Keyframe> keys, std::string label = {});
+
+    std::string name() const override;
+    Status apply(Document& document) override;
+    void revert(Document& document) override;
+    bool canMerge(const Command& later) const override;
+    void merge(const Command& later) override;
+    bool isNoOp() const override { return oldKeys_ == newKeys_ && hadTrack_ == !newKeys_.empty(); }
+
+private:
+    void write(Document& document, const std::vector<Keyframe>& keys, bool present, int index);
+
+    Id layer_;
+    std::string channel_;
+    std::vector<Keyframe> newKeys_;
+    std::vector<Keyframe> oldKeys_;
+    bool hadTrack_ = false;
+    int index_ = -1;  // where the track sat in the layer's list
+    std::string label_;
+};
+
 class AddLayerCommand final : public Command {
 public:
     // index -1 appends.

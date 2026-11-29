@@ -19,6 +19,7 @@ Shader "VFX Forge/Particle"
         _Columns ("Columns in the picture", Float) = 8
         _Rows ("Rows in the picture", Float) = 4
         _Glow ("Glow", Float) = 1
+        _Fade ("Keyed opacity of the whole layer", Range(0, 1)) = 1
         [Toggle] _Additive ("Glow blending (additive)", Float) = 0
         _MotionAxis ("Streak direction", Float) = 0
         [Toggle] _Picture ("Draw the picture as painted", Float) = 0
@@ -57,6 +58,7 @@ Shader "VFX Forge/Particle"
             float _Columns;
             float _Rows;
             float _Glow;
+            float _Fade;
             float _Additive;
             float _MotionAxis;
             float _Picture;
@@ -235,7 +237,7 @@ Shader "VFX Forge/Particle"
             {
                 if (_VFXForgeGammaOn > 0.5)
                     discard;
-                return shade(i, false);
+                return shade(i, false) * _Fade;
             }
             ENDCG
         }
@@ -253,7 +255,7 @@ Shader "VFX Forge/Particle"
             #pragma fragment frag
             float4 frag(v2f i) : SV_Target
             {
-                return shade(i, true);
+                return shade(i, true) * _Fade;
             }
             ENDCG
         }

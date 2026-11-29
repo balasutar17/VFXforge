@@ -918,6 +918,38 @@ J layerJson(const Effect& effect, const Layer& layer, int order,
     // Hold Frames is done by the VFXForgeHold script, which moves the
     // layer's Particle System on only when a new drawing is due.
     out["hold"] = e.hold > 0.0f ? J(round6(e.hold)) : J(nullptr);
+    // Keyframes: played by the VFXForgeKeyframes component, with the same
+    // sums as VFX Forge. Times are seconds from the layer's start; Unity's
+    // depth runs the other way, so Z is turned round.
+    if (e.animated) {
+        J tracks = J::array();
+        for (int c = 0; c < kChannelCount; ++c) {
+            const auto& keys = e.tracks[static_cast<std::size_t>(c)];
+            if (keys.empty()) {
+                continue;
+            }
+            const double sign = c == kChannelZ ? -1.0 : 1.0;
+            J list = J::array();
+            for (const Keyframe& k : keys) {
+                J ko = J::object();
+                ko["t"] = round6(k.time);
+                ko["v"] = round6(sign * k.value);
+                ko["in"] = k.in == KeyInterp::Bezier ? 1 : 0;
+                ko["out"] = k.out == KeyInterp::Bezier ? 1 : (k.out == KeyInterp::Hold ? 2 : 0);
+                ko["inSpeed"] = round6(sign * k.inSpeed);
+                ko["inInfluence"] = round6(k.inInfluence);
+                ko["outSpeed"] = round6(sign * k.outSpeed);
+                ko["outInfluence"] = round6(k.outInfluence);
+                list.push_back(std::move(ko));
+            }
+            J track = J::object();
+            track["channel"] = keyframeChannels()[static_cast<std::size_t>(c)].key;
+            track["keys"] = std::move(list);
+            tracks.push_back(std::move(track));
+        }
+        out["keyframes"] = std::move(tracks);
+        out["layerStart"] = round6(e.start);
+    }
 
     // ---- over life
     out["sizeOverLife"] = e.hasOverLife && e.sizeOverLife.isCurve() ? lifeCurve(e.sizeOverLife, 1.0) : J(nullptr);

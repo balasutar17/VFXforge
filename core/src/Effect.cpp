@@ -113,3 +113,16 @@ bool isAssetReferenced(const Effect& effect, Id asset) {
 }
 
 }  // namespace vfx
+
+namespace vfx {
+
+const Track* findTrack(const Layer& layer, std::string_view channel) {
+    for (const auto& t : layer.tracks) {
+        if (t.channel == channel) {
+            return &t;
+        }
+    }
+    return nullptr;
+}
+
+}  // namespace vfx

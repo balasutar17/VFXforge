@@ -19,7 +19,7 @@ using UnityEngine;
 
 namespace VFXForge.EditorTools
 {
-    [ScriptedImporter(13, "vfxforge")]
+    [ScriptedImporter(14, "vfxforge")]
     public class VFXForgeImporter : ScriptedImporter
     {
         public const string ShaderPath = "Assets/VFXForge/Shaders/VFXForgeParticle.shader";
@@ -234,6 +234,44 @@ namespace VFXForge.EditorTools
                     var holder = child.AddComponent<VFXForge.VFXForgeHold>();
                     holder.timer = topSystem;
                     holder.drawingsPerSecond = hold;
+                }
+                // Keyframes: VFXForgeKeyframes plays the settings animated in
+                // VFX Forge's timeline, in step with the effect's top system.
+                var keyTracks = List(layer, "keyframes");
+                if (keyTracks != null && keyTracks.Count > 0)
+                {
+                    var player = child.AddComponent<VFXForge.VFXForgeKeyframes>();
+                    player.timer = topSystem;
+                    player.layerStart = (float)Num(layer, "layerStart", 0);
+                    var made = new List<VFXForge.VFXForgeTrack>();
+                    foreach (var item in keyTracks)
+                    {
+                        var info = item as Dictionary<string, object>;
+                        if (info == null)
+                            continue;
+                        var track = new VFXForge.VFXForgeTrack { channel = Str(info, "channel", "") };
+                        var keys = new List<VFXForge.VFXForgeKey>();
+                        foreach (var k in List(info, "keys") ?? new List<object>())
+                        {
+                            var key = k as Dictionary<string, object>;
+                            if (key == null)
+                                continue;
+                            keys.Add(new VFXForge.VFXForgeKey
+                            {
+                                t = (float)Num(key, "t", 0),
+                                v = (float)Num(key, "v", 0),
+                                inMode = (int)Num(key, "in", 0),
+                                outMode = (int)Num(key, "out", 0),
+                                inSpeed = (float)Num(key, "inSpeed", 0),
+                                inInfluence = (float)Num(key, "inInfluence", 1.0 / 3.0),
+                                outSpeed = (float)Num(key, "outSpeed", 0),
+                                outInfluence = (float)Num(key, "outInfluence", 1.0 / 3.0),
+                            });
+                        }
+                        track.keys = keys.ToArray();
+                        made.Add(track);
+                    }
+                    player.tracks = made.ToArray();
                 }
                 child.SetActive(Bool(layer, "enabled", true));
             }

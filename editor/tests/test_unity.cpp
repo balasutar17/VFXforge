@@ -799,3 +799,33 @@ TEST_CASE("camera impacts reach Unity with the preview's own moments and waves",
     CHECK(script);
     CHECK(used);
 }
+
+TEST_CASE("keyframed layers reach Unity for the keyframes component", "[unity][keyframes]") {
+    IdGenerator ids(3);
+    const IdSource newId = [&ids]() { return ids.next(); };
+    const Effect effect = makePreset("fly-by-comet", newId).value();
+    const auto root = nlohmann::json::parse(unityDescription(effect));
+    bool x = false, opacity = false;
+    for (const auto& layer : root["layers"]) {
+        REQUIRE(layer.contains("keyframes"));
+        for (const auto& track : layer["keyframes"]) {
+            x = x || (track["channel"] == "x" && track["keys"].size() == 2 && track["keys"][0]["out"] == 1);
+            opacity = opacity || track["channel"] == "opacity";
+        }
+    }
+    CHECK(x);
+    CHECK(opacity);
+    // A layer that is not keyframed carries none.
+    const Effect plain = makePreset("fire-blast", newId).value();
+    CHECK(unityDescription(plain).find("\"keyframes\"") == std::string::npos);
+
+    bool script = false, used = false, fade = false;
+    for (const UnityFile& f : unityHelperSources()) {
+        script = script || (f.path == "Runtime/VFXForgeKeyframes.cs" && f.text.find("class VFXForgeKeyframes") != std::string::npos);
+        used = used || (f.path == "Editor/VFXForgeImporter.cs" && f.text.find("AddComponent<VFXForge.VFXForgeKeyframes>") != std::string::npos);
+        fade = fade || (f.path == "Shaders/VFXForgeParticle.shader" && f.text.find("* _Fade") != std::string::npos);
+    }
+    CHECK(script);
+    CHECK(used);
+    CHECK(fade);
+}

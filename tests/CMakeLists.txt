@@ -13,6 +13,7 @@ add_executable(vfx_tests
     test_fileio.cpp
     test_fuzz.cpp
     test_ids_paths.cpp
+    test_keyframes.cpp
     test_metadata.cpp
     test_random_edits.cpp
     test_serialize.cpp
