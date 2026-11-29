@@ -519,6 +519,11 @@ jobs:
           xcrun simctl io "$DEV" screenshot "$OUT/simulator-screen.png" || true
           cp "$DATA"/tmp/window*.png "$OUT/" 2>/dev/null || true
           cp "$DATA/tmp/window.png.txt" "$OUT/" 2>/dev/null || true
+          # If the app crashed, the simulator's crash report says where.
+          for c in ~/Library/Logs/DiagnosticReports/*VFX*; do
+            [ -f "$c" ] && cp "$c" "$OUT/crash-$(basename "$c" | tr ' ' '_')" && head -c 6000 "$c"
+          done || true
+          grep "self-test step" "$OUT/console.txt" | tail -3 || true
           tail -5 "$OUT/console.txt"
           grep -q "SELF-TEST PASS" "$OUT/window.png.txt"
 

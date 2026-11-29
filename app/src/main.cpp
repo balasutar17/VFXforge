@@ -102,7 +102,15 @@ struct SelfTest {
 
 // Saves a picture of the window beside the first one, with a suffix, and
 // returns how many clearly lit pixels the middle of it has.
+// Where the self-test has got to, printed at once: when the app dies part
+// way (a phone or simulator), the console shows the last step it reached.
+void selfTestStep(const QString& what) {
+    std::fprintf(stderr, "self-test step: %s\n", qPrintable(what));
+    std::fflush(stderr);
+}
+
 int capture(QQuickWindow* window, SelfTest& test, const QString& suffix, const QString& what) {
+    selfTestStep(QStringLiteral("picture of ") + what);
     QTextStream out(&test.report);
     const QImage image = window->grabWindow();
     if (image.isNull()) {
@@ -246,6 +254,7 @@ int main(int argc, char* argv[]) {
             QDir(scratch).removeRecursively();
             QDir().mkpath(scratch + QStringLiteral("/Unity Project/Assets"));
             QDir().mkpath(scratch + QStringLiteral("/Unity Project/ProjectSettings"));
+            selfTestStep(QStringLiteral("export to Unity"));
             const bool unity = controller.exportToUnityPath(scratch + QStringLiteral("/Unity Project/Assets"));
             const bool prefabFile = QFile::exists(scratch + QStringLiteral("/Unity Project/Assets/VFXForge/Effects/") +
                                                   controller.effectName() + QStringLiteral(".vfxforge"));
@@ -1070,8 +1079,11 @@ int main(int argc, char* argv[]) {
                 out << "FAIL: the painted sprite sheet shows nothing\n";
                 selfTest.result = 1;
             }
+            selfTestStep(QStringLiteral("exports"));
             exports();
+            selfTestStep(QStringLiteral("reference workspace"));
             referenceTest();
+            selfTestStep(QStringLiteral("magic circle"));
             // A ground preset in the main window: the new shapes are drawn by
             // the graphics card here, and lying flat is done by the mesh.
             if (!controller.openPreset(QStringLiteral("magic-circle"))) {
