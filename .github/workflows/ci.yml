@@ -499,8 +499,10 @@ jobs:
             > "$OUT/console.txt" 2>&1 &
           RUN=$!
           # The whole screen while it runs, as the iPad shows it.
-          sleep 25
-          xcrun simctl io "$DEV" screenshot "$OUT/simulator-running.png" || true
+          for t in 60 120; do
+            sleep 60
+            xcrun simctl io "$DEV" screenshot "$OUT/simulator-running-$t.png" || true
+          done
           wait $RUN
           echo "self-test exit: $?" | tee -a "$OUT/run.txt"
           set -e

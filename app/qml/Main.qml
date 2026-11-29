@@ -247,10 +247,29 @@ ApplicationWindow {
             Layout.preferredHeight: theme.controlHeight + 16
             color: theme.panel
 
+            // When the buttons don't all fit (an iPad held upright) the bar
+            // slides sideways under a finger, and Undo and Redo stay pinned
+            // at the right where they can always be reached.
+            Flickable {
+                id: barScroll
+                objectName: "barScroll"
+                anchors.left: parent.left
+                anchors.right: root.compactBar ? pinnedUndo.left : parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: root.compactBar ? 6 : 0
+                clip: true
+                contentWidth: barRow.width + 22
+                contentHeight: height
+                flickableDirection: Flickable.HorizontalFlick
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentWidth > width + 1
+
             RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 12
+                id: barRow
+                x: 10
+                height: barScroll.height
+                width: Math.max(implicitWidth, barScroll.width - 22)
                 spacing: 6
 
                 VButton { id: libraryButton; primary: true; text: "Library"; tip: "Browse the ready-made effects"; onClicked: app.libraryOpen = true }
@@ -373,8 +392,8 @@ ApplicationWindow {
 
                 Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 22; Layout.leftMargin: 6; Layout.rightMargin: 6; color: theme.line }
 
-                VButton { text: "Undo"; enabled: app.canUndo; tip: app.canUndo ? "Undo: " + app.undoName : "Nothing to undo"; onClicked: app.undo() }
-                VButton { text: "Redo"; enabled: app.canRedo; tip: app.canRedo ? "Redo: " + app.redoName : "Nothing to redo"; onClicked: app.redo() }
+                VButton { visible: !root.compactBar; text: "Undo"; enabled: app.canUndo; tip: app.canUndo ? "Undo: " + app.undoName : "Nothing to undo"; onClicked: app.undo() }
+                VButton { visible: !root.compactBar; text: "Redo"; enabled: app.canRedo; tip: app.canRedo ? "Redo: " + app.redoName : "Nothing to redo"; onClicked: app.redo() }
                 VButton { text: "Tour"; tip: "Show the first-run tour again"; onClicked: tour.start() }
 
                 Item { Layout.fillWidth: true }
@@ -402,6 +421,18 @@ ApplicationWindow {
                     }
                 }
             }
+            }
+            Row {
+                id: pinnedUndo
+                objectName: "pinnedUndo"
+                visible: root.compactBar
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                VButton { text: "Undo"; enabled: app.canUndo; onClicked: app.undo() }
+                VButton { text: "Redo"; enabled: app.canRedo; onClicked: app.redo() }
+            }
         }
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.line }
 
@@ -415,11 +446,14 @@ ApplicationWindow {
             // slides out over the preview instead of taking room from it.
             Item {
                 id: leftSlot
+                objectName: "leftSlot"
                 Layout.preferredWidth: root.slideOutLeft ? 0 : leftPanel.width
+                Layout.maximumWidth: root.slideOutLeft ? 0 : leftPanel.width
                 Layout.fillHeight: true
                 z: 10
             Rectangle {
                 id: leftPanel
+                objectName: "leftPanel"
                 width: theme.touch ? 280 : 250
                 height: parent.height
                 x: !root.slideOutLeft || root.leftOpen ? 0 : -width

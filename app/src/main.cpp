@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
+#include <functional>
 #include <QPointingDevice>
 #include <QQuickItem>
 #include <QRegularExpression>
@@ -641,9 +642,45 @@ int main(int argc, char* argv[]) {
                                 }
                                 touchOut << "touch: pinch zooms the preview " << (zoomed ? "yes" : "NO") << "\n";
                                 bool menu = false;
+                                // Where things sit, to check the layout of a narrow (iPad) window.
+                                auto geometry = [&](const char* name) {
+                                    QString line;
+                                    if (auto* item = window->findChild<QQuickItem*>(QString::fromLatin1(name))) {
+                                        const QPointF at = item->mapToScene(QPointF(0, 0));
+                                        line = QStringLiteral("%1 at %2,%3 size %4x%5%6")
+                                                   .arg(QString::fromLatin1(name)).arg(at.x()).arg(at.y())
+                                                   .arg(item->width()).arg(item->height())
+                                                   .arg(item->isVisible() ? QString() : QStringLiteral(" (hidden)"));
+                                    } else {
+                                        line = QString::fromLatin1(name) + QStringLiteral(" not found");
+                                    }
+                                    return line;
+                                };
+                                touchOut << "layout: window " << window->width() << "x" << window->height() << "; "
+                                         << geometry("leftSlot") << "; " << geometry("leftPanel") << "; "
+                                         << geometry("viewport") << "; " << geometry("controlsPanel") << "; "
+                                         << geometry("barScroll") << "\n";
+                                // Delegates of a list are not QObject children of
+                                // the window, so walk the visible items instead.
+                                QList<QQuickItem*> rows;
+                                std::function<void(QQuickItem*)> walk = [&](QQuickItem* item) {
+                                    if (item->objectName().startsWith(QStringLiteral("layerRow"))) {
+                                        rows.append(item);
+                                    }
+                                    for (QQuickItem* child : item->childItems()) {
+                                        walk(child);
+                                    }
+                                };
+                                // On a narrow window the layer list slides out:
+                                // open it, as a finger on the Layers button would.
+                                const bool slides = window->property("slideOutLeft").toBool();
+                                if (slides) {
+                                    window->setProperty("leftOpen", true);
+                                    QTest::qWait(500);
+                                    capture(window, selfTest, QStringLiteral("-layers-open"), QStringLiteral("the slid-out layers"));
+                                }
+                                walk(window->contentItem());
                                 QQuickItem* row = nullptr;
-                                const auto rows = window->contentItem()->findChildren<QQuickItem*>(
-                                    QRegularExpression(QStringLiteral("^layerRow\\d+$")));
                                 for (QQuickItem* item : rows) {
                                     if (item->isVisible() && item->width() > 0) {
                                         row = item;
@@ -665,6 +702,9 @@ int main(int argc, char* argv[]) {
                                     touchOut << "touch: holding a layer: no layer row on screen to try ("
                                              << (row ? "hidden" : "none") << ")\n";
                                     menu = true;  // the narrow iPad layout hides the list until asked
+                                }
+                                if (slides) {
+                                    window->setProperty("leftOpen", false);
                                 }
                                 if (!zoomed || !menu) {
                                     touchOut << "FAIL: a touch gesture did nothing\n";
