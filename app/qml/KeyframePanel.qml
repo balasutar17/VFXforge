@@ -26,7 +26,10 @@ Rectangle {
     readonly property real labelWidth: theme.touch ? 300 : 250
     readonly property real hit: 7 + theme.hitSlop
 
-    onTracksChanged: {
+    // Settled after the change, never while a binding is reading the
+    // tracks: changing the selection in the middle of that loops.
+    onTracksChanged: Qt.callLater(settleSelection)
+    function settleSelection() {
         if (selChannel === "" || !track(selChannel)) {
             var first = firstAnimated()
             selChannel = first ? first.key : (tracks.length > 0 ? tracks[0].key : "")

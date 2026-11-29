@@ -617,8 +617,11 @@ int main(int argc, char* argv[]) {
                                 if (panel) {
                                     panel->setProperty("open", true);
                                     QTest::qWait(300);
+                                    // (List rows are not QObject children: the panel's own list is looked at.)
                                     shown = panel->isVisible() && panel->height() > 100 &&
-                                            window->findChild<QQuickItem*>(QStringLiteral("keyRow_x")) != nullptr;
+                                            panel->property("tracks").toList().size() >= 8;
+                                    keyOut << "keyframes: panel " << panel->width() << "x" << panel->height() << ", "
+                                           << panel->property("tracks").toList().size() << " settings\n";
                                     controller.toggleKeyHere(QStringLiteral("glow"));
                                     keyed = animated("glow", 1);
                                     controller.undo();
