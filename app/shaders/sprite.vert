@@ -9,9 +9,10 @@ layout(location = 3) in vec4 shapeInfo;  // which shape, the size of a pixel acr
 layout(location = 4) in vec4 extra;      // the corner on the particle's own -1..1 square, then how far
                                          // it is eaten away (0 to 1) and the particle's own random number
 layout(location = 6) in vec4 light;       // lit: strength, light angle, shadow side, rim light
-layout(location = 7) in vec4 lightKey;    // lit: the light's colour, the under light's strength
-layout(location = 8) in vec4 lightUnder;  // lit: the under light's colour
-layout(location = 9) in vec2 ball;        // lit: where on the particle seen as a ball
+// (Location 7 is Qt Quick's own, in a batchable shader.)
+layout(location = 8) in vec4 lightKey;    // lit: the light's colour, the under light's strength
+layout(location = 9) in vec4 lightUnder;  // lit: the under light's colour
+layout(location = 10) in vec2 ball;       // lit: where on the particle seen as a ball
 layout(location = 5) in vec2 softDepth;  // how soft a dissolving edge is (0 to 1), and how far away
                                          // the corner is (see SpriteVertex::depth)
 
@@ -21,11 +22,11 @@ layout(location = 2) out vec4 vShape;
 layout(location = 3) out vec4 vExtra;
 layout(location = 4) out float vSoft;
 layout(location = 5) out float vDepth;
-layout(location = 6) out vec2 vScreen;
+layout(location = 6) out vec2 vScreen;  // where on the viewport, 0 to 1 across and down
 layout(location = 7) out vec4 vLight;
 layout(location = 8) out vec4 vLightKey;
 layout(location = 9) out vec4 vLightUnder;
-layout(location = 10) out vec2 vBall;  // where on the viewport, 0 to 1 across and down
+layout(location = 10) out vec2 vBall;
 
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;

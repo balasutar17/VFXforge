@@ -251,11 +251,12 @@ const QSGGeometry::AttributeSet& spriteAttributes() {
         // light's colour, and where the corner is on the particle as a ball.
         QSGGeometry::Attribute::createWithAttributeType(6, 4, QSGGeometry::FloatType,
                                                         QSGGeometry::UnknownAttribute),
-        QSGGeometry::Attribute::createWithAttributeType(7, 4, QSGGeometry::FloatType,
-                                                        QSGGeometry::UnknownAttribute),
+        // (Location 7 is Qt Quick's own, in a batchable shader.)
         QSGGeometry::Attribute::createWithAttributeType(8, 4, QSGGeometry::FloatType,
                                                         QSGGeometry::UnknownAttribute),
-        QSGGeometry::Attribute::createWithAttributeType(9, 2, QSGGeometry::FloatType,
+        QSGGeometry::Attribute::createWithAttributeType(9, 4, QSGGeometry::FloatType,
+                                                        QSGGeometry::UnknownAttribute),
+        QSGGeometry::Attribute::createWithAttributeType(10, 2, QSGGeometry::FloatType,
                                                         QSGGeometry::UnknownAttribute),
     };
     static const QSGGeometry::AttributeSet set = {10, static_cast<int>(sizeof(SpriteVertex)),
