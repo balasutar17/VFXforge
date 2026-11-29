@@ -296,6 +296,11 @@ struct EmitterProgram {
     BlendMode blend = BlendMode::Alpha;
     Facing facing = Facing::Camera;
     float glow = 1;
+    // Drawn as distortion (bending what is behind it) when above 0; the
+    // layer then draws no colour of its own. Lens bends at the shapes' edges,
+    // otherwise it shimmers like heat haze.
+    float distortion = 0;
+    bool distortionLens = false;
     SpriteShape spriteShape = SpriteShape::Soft;
     ShapeEdit shapeEdit;       // changes to the shape's own design
     bool alongMotion = false;  // point each particle the way it is moving

@@ -558,6 +558,25 @@ int main(int argc, char* argv[]) {
                                     impactOut << "FAIL: the camera impact did not show as it should\n";
                                     selfTest.result = 1;
                                 }
+                                // Distortion: Fire Blast's heat haze and
+                                // shock ripple bend the picture behind them.
+                                controller.openPreset(QStringLiteral("fire-blast"));
+                                controller.seek(0.15);
+                                controller.tick(0.0);
+                                QCoreApplication::processEvents();
+                                // Drawing the window draws the mask too, and counts it.
+                                capture(window, selfTest, QStringLiteral("-distortion"), QStringLiteral("heat haze and a shock ripple"));
+                                QCoreApplication::processEvents();
+                                auto* distortion = window->findChild<QQuickItem*>(QStringLiteral("distortionEffect"));
+                                auto* mask = window->findChild<QQuickItem*>(QStringLiteral("maskViewport"));
+                                const bool bends = controller.hasDistortion() && distortion && distortion->isVisible() &&
+                                                   mask && mask->property("drawnCount").toInt() > 0;
+                                impactOut << "distortion: shown " << (bends ? "yes" : "NO") << " ("
+                                          << (mask ? mask->property("drawnCount").toInt() : -1) << " in the mask)\n";
+                                if (!bends) {
+                                    impactOut << "FAIL: the distortion layers were not drawn as distortion\n";
+                                    selfTest.result = 1;
+                                }
                                 controller.openPreset(QStringLiteral("ground-mist"));
                             }
                             // The Photoshop link: a .psd as a layer's picture,

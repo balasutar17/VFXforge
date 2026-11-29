@@ -51,8 +51,32 @@ void ViewportItem::setController(AppController* controller) {
 
 bool ViewportItem::flat() const { return !controller_ || !controller_->threeD(); }
 
+void ViewportItem::setFollow(ViewportItem* follow) {
+    if (follow == follow_ || follow == this) {
+        return;
+    }
+    if (follow_) {
+        disconnect(follow_, nullptr, this, nullptr);
+    }
+    follow_ = follow;
+    if (follow_) {
+        connect(follow_, &ViewportItem::viewChanged, this, &QQuickItem::update);
+        connect(follow_, &QObject::destroyed, this, [this]() { follow_ = nullptr; });
+    }
+    emit followChanged();
+    update();
+}
+
+void ViewportItem::setDistortionMask(bool on) {
+    if (on != distortionMask_) {
+        distortionMask_ = on;
+        emit followChanged();
+        update();
+    }
+}
+
 vfx::editor::View ViewportItem::currentView() const {
-    vfx::editor::View view = view_;
+    vfx::editor::View view = follow_ ? follow_->view_ : view_;
     view.width = static_cast<float>(width());
     view.height = static_cast<float>(height());
     return view;
@@ -228,7 +252,9 @@ QSGNode* ViewportItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
     mesh_.runs.clear();
     mesh_.drawn = 0;
     const vfx::editor::ImageSet* images = controller_ ? &controller_->session().images() : nullptr;
-    const std::shared_ptr<const vfx::editor::Model> model = controller_ ? controller_->model() : nullptr;
+    // The distortion mask has no model: the model is part of what is bent.
+    const std::shared_ptr<const vfx::editor::Model> model =
+        controller_ && !distortionMask_ ? controller_->model() : nullptr;
     const vfx::editor::View view = currentView();
 
     // The model, drawn again only when it, its place or the camera changes.
@@ -258,7 +284,9 @@ QSGNode* ViewportItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
     const bool hide = model && controller_ && controller_->hideBehindModel() && !modelPicture_.empty();
 
     if (controller_ && width() > 0 && height() > 0) {
-        vfx::editor::buildSpriteMesh(controller_->session().frame(), view, mesh_, images);
+        vfx::editor::buildSpriteMesh(controller_->session().frame(), view, mesh_, images,
+                                     distortionMask_ ? vfx::editor::SpritePass::DistortionMask
+                                                     : vfx::editor::SpritePass::Colour);
     }
     const int drawn = static_cast<int>(mesh_.drawn);
     if (drawn != drawnCount_) {

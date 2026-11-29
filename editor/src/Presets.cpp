@@ -173,6 +173,13 @@ Effect fireBlast(const IdSource& id) {
     add(e, Make(id, "Sparks").burst(36).life(0.5, 1.0).speed(5, 12).aim(90, 180).size(0.09, 0.16)
                .color(0xffd98a).drag(1.3).gravity(0, -9).fade({{0, 1}, {0.7, 1}, {1, 0}})
                .look("streak").additive().glow(2.0).streak(0.045));
+    // Hot air over the blast, and the shockwave bending the air as it goes.
+    add(e, Make(id, "Heat haze").burst(10, 0.05).circle(0.6).life(0.9, 1.4).speed(0.6, 1.4).aim(90, 40)
+               .size(2.2, 3.2).gravity(0, 0.8).drag(1.2).sizeOver({{0, 0.5}, {1, 1.3}})
+               .fade({{0, 0}, {0.2, 1}, {1, 0}}).distort(0.9));
+    add(e, Make(id, "Shock ripple").burst(1).life(0.45, 0.45).speed(0, 0).size(6.6, 6.6).gravity(0, 0)
+               .sizeOver({{0, 0.12}, {0.35, 0.74}, {1, 1.05}}).fade({{0, 1}, {0.5, 0.6}, {1, 0}})
+               .look("softring").distort(0.8, true));
     return e;
 }
 

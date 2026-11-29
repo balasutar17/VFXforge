@@ -685,6 +685,8 @@ std::shared_ptr<const EmitterProgram> compileLayer(const Effect& effect, const L
         e->blend = blendFromName(sprite.get<std::string>("blend"));
         e->facing = sprite.get<std::string>("facing") == "plane" ? Facing::Plane : Facing::Camera;
         e->glow = f(sprite.get<double>("glow"));
+        e->distortion = std::clamp(f(sprite.get<double>("distortion")), 0.0f, 1.0f);
+        e->distortionLens = sprite.get<std::string>("distortionStyle") == "lens";
 
         const std::string picture = sprite.get<std::string>("shape");
         const auto& options = Registry::builtin().findModule("sprite")->find("shape")->options;

@@ -3863,6 +3863,22 @@ bool AppController::exportToUnreal(const QUrl& folder, int size, const QVariantM
 
 bool AppController::hasCameraImpact() const { return vfx::editor::hasImpact(session_.effect()); }
 
+bool AppController::hasDistortion() const {
+    for (const vfx::Layer& layer : session_.effect().layers) {
+        if (!layer.enabled) {
+            continue;
+        }
+        for (const vfx::Module& m : layer.modules) {
+            const vfx::Value* v = m.type == "sprite" ? m.find("distortion") : nullptr;
+            const auto* d = v ? std::get_if<double>(v) : nullptr;
+            if (d && *d > 0.0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool AppController::exportFrames(const QUrl& folder, int size, bool transparent, bool sheet,
                                  const QVariantMap& view, bool cameraImpacts) {
     const QString path = folder.toLocalFile();

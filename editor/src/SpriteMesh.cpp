@@ -188,26 +188,38 @@ bool projectPoint(const View& view, bool flat, float x, float y, float z, float&
 }
 
 namespace {
-void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, const ImageSet* images);
+void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, const ImageSet* images,
+                SpritePass pass);
+}
+
+bool hasDistortion(const RenderFrame& frame) {
+    for (const RenderBatch& b : frame.batches) {
+        if (b.distortion > 0.0f && b.count > 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void buildSpriteMesh(const RenderFrame& frame, const View& view, SpriteMesh& mesh,
-                     const ImageSet* images) {
+                     const ImageSet* images, SpritePass pass) {
     if (frame.shutter > 0.0f && &frame != &mesh.blurred && view.width > 0.0f && view.height > 0.0f) {
         const Camera camera = makeCamera(view, frame.flat);
         addMotionBlur(frame, mesh.blurred, [&](const SpriteInstance& p) {
             float px = 0, py = 0, scale = 0;
             return project(camera, p.x, p.y, frame.flat ? 0.0f : p.z, px, py, scale) ? scale : 0.0f;
         });
-        buildSharp(mesh.blurred, view, mesh, images);
+        buildSharp(mesh.blurred, view, mesh, images, pass);
     } else {
-        buildSharp(frame, view, mesh, images);
+        buildSharp(frame, view, mesh, images, pass);
     }
 }
 
 namespace {
 
-void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, const ImageSet* images) {
+void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, const ImageSet* images,
+                SpritePass pass) {
+    const bool maskPass = pass == SpritePass::DistortionMask;
     mesh.vertices.clear();
     mesh.indices.clear();
     mesh.runs.clear();
@@ -223,7 +235,14 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
     static const float cornerV[4] = {1.0f, 1.0f, 0.0f, 0.0f};
 
     for (const RenderBatch& batch : frame.batches) {
-        const bool additive = batch.blend == BlendMode::Additive;
+        // Distortion layers draw only into the mask, and only they do.
+        if ((batch.distortion > 0.0f) != maskPass) {
+            continue;
+        }
+        // The mask adds up: red how much haze, green how much lens.
+        const float maskR = maskPass && !batch.distortionLens ? batch.distortion : 0.0f;
+        const float maskG = maskPass && batch.distortionLens ? batch.distortion : 0.0f;
+        const bool additive = maskPass || batch.blend == BlendMode::Additive;
         const bool onPlane = !frame.flat && batch.facing == Facing::Plane;
         const float glow = batch.glow > 0.0f ? batch.glow : 0.0f;
         const float lean = frame.flat && !batch.alongMotion && batch.tilt > 0.0f
@@ -274,7 +293,7 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
             const float half = p.size * 0.5f;
             const float halfPx = half * scale;
 
-            if (batch.trail > 0.0f && batch.trailWidth > 0.0f && batch.step > 0.0f &&
+            if (!maskPass && batch.trail > 0.0f && batch.trailWidth > 0.0f && batch.step > 0.0f &&
                 p.trailPick < batch.trailRatio) {
                 addTrail(mesh, camera, frame.flat, batch, p, glow, additive, frame.step);
             }
@@ -362,16 +381,16 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
             const float alpha = p.a > 1.0f ? 1.0f : p.a;
             const float strength = alpha * glow;
             SpriteVertex v;
-            v.r = toScreen(p.r) * strength;
-            v.g = toScreen(p.g) * strength;
-            v.b = toScreen(p.b) * strength;
+            v.r = maskPass ? maskR * alpha : toScreen(p.r) * strength;
+            v.g = maskPass ? maskG * alpha : toScreen(p.g) * strength;
+            v.b = maskPass ? 0.0f : toScreen(p.b) * strength;
             v.a = additive ? 0.0f : alpha;
             v.shape = shape;
             v.aaX = 1.0f / (lenX > 0.25f ? lenX : 0.25f);
             v.aaY = 1.0f / (lenY > 0.25f ? lenY : 0.25f);
             v.dissolve = batch.dissolves ? p.dissolve : 0.0f;
             v.seed = batch.dissolves ? p.seed : 0.0f;
-            v.edge = batch.dissolveEdge;
+            v.edge = maskPass ? -1.0f : batch.dissolveEdge;  // below 0: a mask, coverage only
             v.soft = batch.dissolveSoft;
 
             int cellX = 0, cellY = 0;
@@ -471,10 +490,12 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
                            : drawnFromPicture(shapeNumber, batch.shapeEdit)
                                  ? shapeTextureId(shapeNumber, batch.shapeEdit)
                                  : Id{};
-        if (!mesh.runs.empty() && mesh.runs.back().texture == texture && mesh.runs.back().blend == batch.blend) {
+        const BlendMode runBlend = maskPass ? BlendMode::Additive : batch.blend;
+        if (!mesh.runs.empty() && mesh.runs.back().texture == texture && mesh.runs.back().blend == runBlend) {
             mesh.runs.back().indexCount += runEnd - runStart;
         } else {
-            mesh.runs.push_back(SpriteRun{texture, runStart, runEnd - runStart, batch.blend});
+            mesh.runs.push_back(SpriteRun{texture, runStart, runEnd - runStart,
+                                          maskPass ? BlendMode::Additive : batch.blend});
         }
     }
 }

@@ -96,8 +96,17 @@ struct SpriteMesh {
 // picture is not in images (or with no images given) draws its Shape instead.
 // Every corner carries its depth, so whatever draws the mesh can hide what
 // is behind a model pixel by pixel (see Model.h).
+// Which layers a mesh draws. Colour: every layer that draws a colour, which
+// is every layer but the distortion ones. DistortionMask: only the
+// distortion layers, as a mask added up in red (haze) and green (lens),
+// strength times opacity, which a later step bends the picture by.
+enum class SpritePass { Colour, DistortionMask };
+
 void buildSpriteMesh(const RenderFrame& frame, const View& view, SpriteMesh& mesh,
-                     const ImageSet* images = nullptr);
+                     const ImageSet* images = nullptr, SpritePass pass = SpritePass::Colour);
+
+// Whether a frame has any layer drawn as distortion.
+bool hasDistortion(const RenderFrame& frame);
 
 // Where a world point lands in the viewport. Returns false when a 3D point
 // is behind the camera. scale receives pixels per world unit at that point.

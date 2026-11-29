@@ -1130,104 +1130,152 @@ ApplicationWindow {
                     readonly property real kickY: -(kick.y || 0) * viewport.unitScale
                     readonly property real kickRoll: kick.roll || 0
 
-                    // A checkerboard behind everything, to judge see-through parts.
-                    Canvas {
+                    // Everything the camera sees. With distortion layers it is
+                    // drawn bent by them (below); otherwise as it is.
+                    Item {
+                        id: sceneGroup
                         anchors.fill: parent
-                        visible: app.previewBackground === "checker"
-                        onWidthChanged: requestPaint()
-                        onHeightChanged: requestPaint()
-                        onVisibleChanged: requestPaint()
-                        onPaint: {
-                            var g = getContext("2d")
-                            var cell = 12
-                            for (var y = 0; y < height; y += cell)
-                                for (var x = 0; x < width; x += cell) {
-                                    g.fillStyle = ((x / cell + y / cell) % 2 === 0) ? "#5a5a5a" : "#3c3c3c"
-                                    g.fillRect(x, y, cell, cell)
-                                }
+
+                        // A checkerboard behind everything, to judge see-through parts.
+                        Canvas {
+                            anchors.fill: parent
+                            visible: app.previewBackground === "checker"
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
+                            onVisibleChanged: requestPaint()
+                            onPaint: {
+                                var g = getContext("2d")
+                                var cell = 12
+                                for (var y = 0; y < height; y += cell)
+                                    for (var x = 0; x < width; x += cell) {
+                                        g.fillStyle = ((x / cell + y / cell) % 2 === 0) ? "#5a5a5a" : "#3c3c3c"
+                                        g.fillRect(x, y, cell, cell)
+                                    }
+                            }
+                        }
+
+                        // The backdrop: a picture to work against, behind everything.
+                        Image {
+                            id: backdropPicture
+                            visible: app.hasBackdrop && viewport.unitScale > 0
+                            source: app.backdropSource
+                            asynchronous: true
+                            smooth: true
+                            mipmap: true
+                            opacity: app.backdropOpacity
+                            height: app.backdropHeight * viewport.unitScale
+                            width: implicitHeight > 0 ? height * implicitWidth / implicitHeight : height
+                            x: viewport.origin.x + app.backdropX * viewport.unitScale - width / 2
+                            y: viewport.origin.y - app.backdropY * viewport.unitScale - height / 2
+                            transform: [
+                                Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                                Rotation { origin.x: viewportArea.width / 2 - backdropPicture.x; origin.y: viewportArea.height / 2 - backdropPicture.y; angle: viewportArea.kickRoll }
+                            ]
+                        }
+
+                        // The target: the symbol the effect is made for, under the effect.
+                        Image {
+                            id: targetPicture
+                            objectName: "targetPicture"
+                            property var middle: { app.targetX; app.targetY; viewport.unitScale; viewport.origin; viewport.width; viewport.height; return viewport.project(app.targetX, app.targetY, 0) }
+                            visible: app.hasTarget && app.previewMode !== "effect" && middle.ok
+                            source: app.targetSource
+                            asynchronous: true
+                            smooth: true
+                            mipmap: true
+                            width: app.targetWidth * middle.scale
+                            height: app.targetHeight * middle.scale
+                            x: middle.x - width / 2
+                            y: middle.y - height / 2
+                            transform: [
+                                Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                                Rotation { origin.x: viewportArea.width / 2 - targetPicture.x; origin.y: viewportArea.height / 2 - targetPicture.y; angle: viewportArea.kickRoll }
+                            ]
+                        }
+
+                        // The impact flash behind the effect: the background
+                        // flashes and the particles stand out against it.
+                        Rectangle {
+                            objectName: "flashBehind"
+                            anchors.fill: parent
+                            visible: (viewportArea.kick.flash || 0) > 0 && viewportArea.kick.flashBehind === true
+                            color: viewportArea.kick.flashColor || "white"
+                            opacity: viewportArea.kick.flash || 0
+                        }
+
+                        // Where the effect starts from.
+                        Item {
+                            visible: viewport.originVisible
+                            x: viewport.origin.x
+                            y: viewport.origin.y
+                            Rectangle { x: -9; y: 0; width: 19; height: 1; color: theme.faint; opacity: 0.7 }
+                            Rectangle { x: 0; y: -9; width: 1; height: 19; color: theme.faint; opacity: 0.7 }
+                        }
+
+                        Viewport {
+                            id: viewport
+                            objectName: "viewport"
+                            anchors.fill: parent
+                            controller: app
+                            visible: app.previewMode !== "target"
+                            transform: [
+                                Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                                Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
+                            ]
+                        }
+
+                        Loader {
+                            id: bloomLoader
+                            anchors.fill: parent
+                            active: bloomButton.checked && app.previewMode !== "target"
+                            source: "BloomLayer.qml"
+                            onLoaded: item.source = viewport
+                            transform: [
+                                Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                                Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
+                            ]
                         }
                     }
 
-                    // The backdrop: a picture to work against, behind everything.
-                    Image {
-                        id: backdropPicture
-                        visible: app.hasBackdrop && viewport.unitScale > 0
-                        source: app.backdropSource
-                        asynchronous: true
-                        smooth: true
-                        mipmap: true
-                        opacity: app.backdropOpacity
-                        height: app.backdropHeight * viewport.unitScale
-                        width: implicitHeight > 0 ? height * implicitWidth / implicitHeight : height
-                        x: viewport.origin.x + app.backdropX * viewport.unitScale - width / 2
-                        y: viewport.origin.y - app.backdropY * viewport.unitScale - height / 2
-                        transform: [
-                            Translate { x: viewportArea.kickX; y: viewportArea.kickY },
-                            Rotation { origin.x: viewportArea.width / 2 - backdropPicture.x; origin.y: viewportArea.height / 2 - backdropPicture.y; angle: viewportArea.kickRoll }
-                        ]
-                    }
-
-                    // The target: the symbol the effect is made for, under the effect.
-                    Image {
-                        id: targetPicture
-                        objectName: "targetPicture"
-                        property var middle: { app.targetX; app.targetY; viewport.unitScale; viewport.origin; viewport.width; viewport.height; return viewport.project(app.targetX, app.targetY, 0) }
-                        visible: app.hasTarget && app.previewMode !== "effect" && middle.ok
-                        source: app.targetSource
-                        asynchronous: true
-                        smooth: true
-                        mipmap: true
-                        width: app.targetWidth * middle.scale
-                        height: app.targetHeight * middle.scale
-                        x: middle.x - width / 2
-                        y: middle.y - height / 2
-                        transform: [
-                            Translate { x: viewportArea.kickX; y: viewportArea.kickY },
-                            Rotation { origin.x: viewportArea.width / 2 - targetPicture.x; origin.y: viewportArea.height / 2 - targetPicture.y; angle: viewportArea.kickRoll }
-                        ]
-                    }
-
-                    // The impact flash behind the effect: the background
-                    // flashes and the particles stand out against it.
-                    Rectangle {
-                        objectName: "flashBehind"
-                        anchors.fill: parent
-                        visible: (viewportArea.kick.flash || 0) > 0 && viewportArea.kick.flashBehind === true
-                        color: viewportArea.kick.flashColor || "white"
-                        opacity: viewportArea.kick.flash || 0
-                    }
-
-                    // Where the effect starts from.
-                    Item {
-                        visible: viewport.originVisible
-                        x: viewport.origin.x
-                        y: viewport.origin.y
-                        Rectangle { x: -9; y: 0; width: 19; height: 1; color: theme.faint; opacity: 0.7 }
-                        Rectangle { x: 0; y: -9; width: 1; height: 19; color: theme.faint; opacity: 0.7 }
-                    }
-
+                    // Distortion: the distortion layers drawn as a mask (red heat
+                    // haze, green lens) with the same camera, and the scene above
+                    // bent by it, as vfx/editor/Distortion.h does for frames.
                     Viewport {
-                        id: viewport
-                        objectName: "viewport"
+                        id: maskViewport
+                        objectName: "maskViewport"
                         anchors.fill: parent
                         controller: app
-                        visible: app.previewMode !== "target"
+                        follow: viewport
+                        distortionMask: true
+                        visible: app.hasDistortion && app.previewMode !== "target"
                         transform: [
                             Translate { x: viewportArea.kickX; y: viewportArea.kickY },
                             Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
                         ]
                     }
-
-                    Loader {
-                        id: bloomLoader
+                    ShaderEffectSource {
+                        id: sceneSource
+                        sourceItem: sceneGroup
+                        hideSource: maskViewport.visible
+                        live: maskViewport.visible
+                        visible: false
+                    }
+                    ShaderEffectSource {
+                        id: maskSource
+                        sourceItem: maskViewport
+                        hideSource: true
+                        live: maskViewport.visible
+                        visible: false
+                    }
+                    ShaderEffect {
+                        objectName: "distortionEffect"
                         anchors.fill: parent
-                        active: bloomButton.checked && app.previewMode !== "target"
-                        source: "BloomLayer.qml"
-                        onLoaded: item.source = viewport
-                        transform: [
-                            Translate { x: viewportArea.kickX; y: viewportArea.kickY },
-                            Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
-                        ]
+                        visible: maskViewport.visible
+                        property var scene: sceneSource
+                        property var mask: maskSource
+                        property real time: app.time
+                        property real aspect: width / Math.max(1, height)
+                        fragmentShader: "qrc:/shaders/distort.frag.qsb"
                     }
 
                     // The impact flash over everything.

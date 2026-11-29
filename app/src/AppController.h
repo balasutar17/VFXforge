@@ -60,6 +60,9 @@ class AppController : public QObject {
     Q_PROPERTY(double frameRate READ frameRate NOTIFY documentChanged)
     Q_PROPERTY(double motionBlur READ motionBlur NOTIFY documentChanged)
     Q_PROPERTY(bool hasCameraImpact READ hasCameraImpact NOTIFY documentChanged)
+    // Whether any layer is drawn as distortion (heat haze, lens): the
+    // preview then bends the picture by them.
+    Q_PROPERTY(bool hasDistortion READ hasDistortion NOTIFY documentChanged)
     Q_PROPERTY(int frameCount READ frameCount NOTIFY documentChanged)
     Q_PROPERTY(double seed READ seed NOTIFY documentChanged)
 
@@ -369,6 +372,7 @@ public:
                                   const QVariantMap& view, bool cameraImpacts = false);
     // Whether the effect has a camera impact (shake or flash) on any layer.
     bool hasCameraImpact() const;
+    bool hasDistortion() const;
 
     // ------------------------------------------------------------ edits
     Q_INVOKABLE void undo();
@@ -468,6 +472,7 @@ public:
     Q_INVOKABLE bool usePicture(const QUrl& file);
     Q_INVOKABLE bool usePicturePath(const QString& path);
     QVariantMap pictureInfo() const;  // the selected layer's picture, as the Shape panel shows it
+    QVariantMap cameraKick() const;   // the camera impacts at this moment (see the property)
     Q_INVOKABLE bool useSamplePicture();  // the toon flame sheet that ships with the app
     Q_INVOKABLE void clearPicture();
     // Opens the layer's picture in Photoshop (or, with none, the layer's
@@ -582,7 +587,6 @@ private:
     // The settings shown now: the Simple controls, or every setting.
     std::vector<vfx::editor::ControlView> views() const;
     QVariantList shapeEdits(int number) const;
-    QVariantMap cameraKick() const;
     QVariantMap impactInfo() const;
     vfx::Id impactModuleId() const;
     void updateCameraKick();

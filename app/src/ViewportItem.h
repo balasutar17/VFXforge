@@ -19,6 +19,10 @@ class ViewportItem : public QQuickItem {
     // How many pixels one world unit covers at the origin.
     Q_PROPERTY(double unitScale READ unitScale NOTIFY viewChanged)
     Q_PROPERTY(int drawnCount READ drawnCount NOTIFY drawnCountChanged)
+    // A second viewport that draws the distortion mask (see SpritePass)
+    // follows the main one's camera instead of keeping its own.
+    Q_PROPERTY(ViewportItem* follow READ follow WRITE setFollow NOTIFY followChanged)
+    Q_PROPERTY(bool distortionMask READ distortionMask WRITE setDistortionMask NOTIFY followChanged)
 
 public:
     explicit ViewportItem(QQuickItem* parent = nullptr);
@@ -30,6 +34,10 @@ public:
     bool originVisible() const;
     double unitScale() const;
     int drawnCount() const { return drawnCount_; }
+    ViewportItem* follow() const { return follow_; }
+    void setFollow(ViewportItem* follow);
+    bool distortionMask() const { return distortionMask_; }
+    void setDistortionMask(bool on);
 
     // Mouse handling lives in the window; these do the camera arithmetic.
     Q_INVOKABLE void dragBy(double dx, double dy, bool secondary);
@@ -47,6 +55,7 @@ signals:
     void controllerChanged();
     void viewChanged();
     void drawnCountChanged();
+    void followChanged();
 
 protected:
     QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) override;
@@ -61,6 +70,8 @@ private:
     void moved();
 
     AppController* controller_ = nullptr;
+    ViewportItem* follow_ = nullptr;
+    bool distortionMask_ = false;
     vfx::editor::View view_;
     vfx::editor::SpriteMesh mesh_;
     int drawnCount_ = 0;

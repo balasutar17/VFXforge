@@ -14,6 +14,7 @@
 #include "vfx/editor/Model.h"
 #include "vfx/editor/Picture.h"
 #include "vfx/editor/Impact.h"
+#include "vfx/editor/Distortion.h"
 #include "vfx/editor/Presets.h"
 #include "vfx/editor/ShaderExport.h"
 #include "vfx/editor/ShaderPreview.h"
@@ -101,15 +102,21 @@ Picture draw(const Effect& effect, double time, const View& view) {
         return drawPictureOver(mesh, model, !frame.flat, static_cast<int>(view.width), static_cast<int>(view.height));
     }
     buildSpriteMesh(frame, view, mesh);
+    const int w = static_cast<int>(view.width), h = static_cast<int>(view.height);
+    Picture picture = gImpacts ? drawPictureClear(mesh, w, h) : drawPicture(mesh, w, h);
+    // Distortion layers bend what the others drew.
+    if (hasDistortion(frame)) {
+        SpriteMesh maskMesh;
+        buildSpriteMesh(frame, view, maskMesh, nullptr, SpritePass::DistortionMask);
+        applyDistortion(picture, drawPicture(maskMesh, w, h, ScreenColor{0, 0, 0}), time);
+    }
     if (gImpacts) {
         // Over nothing first, so an impact flash can go behind the effect.
-        Picture picture = drawPictureClear(mesh, static_cast<int>(view.width), static_cast<int>(view.height));
         applyCameraKick(picture, cameraKickAt(effect, impactEvents(effect), time),
                         pixelsPerUnitAtMiddle(view, frame.flat), true);
         flattenOnto(picture, Color{0.043, 0.047, 0.059, 1});
-        return picture;
     }
-    return drawPicture(mesh, static_cast<int>(view.width), static_cast<int>(view.height));
+    return picture;
 }
 
 View viewFor(const PresetInfo& info, int width, int height) {

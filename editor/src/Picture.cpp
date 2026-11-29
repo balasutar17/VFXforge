@@ -83,7 +83,8 @@ void drawTriangle(std::vector<float>& canvas, int width, int height, const Sprit
             Dissolved eaten;
             if (v0.dissolve > 0.0f) {
                 eaten = dissolveAt(w0 * v0.ownX + w1 * v1.ownX + w2 * v2.ownX,
-                                   w0 * v0.ownY + w1 * v1.ownY + w2 * v2.ownY, v0.dissolve, v0.seed, v0.soft, v0.edge);
+                                   w0 * v0.ownY + w1 * v1.ownY + w2 * v2.ownY, v0.dissolve, v0.seed, v0.soft,
+                                   std::max(v0.edge, 0.0f));
                 if (!(eaten.keep > 0.0f)) {
                     continue;
                 }
@@ -103,9 +104,14 @@ void drawTriangle(std::vector<float>& canvas, int width, int height, const Sprit
                 if (!(t[3] > 0.0f) && !(t[0] + t[1] + t[2] > 0.0f)) {
                     continue;
                 }
-                float r = vr * t[0], g = vg * t[1], b = vb * t[2];
+                // A distortion mask (edge below 0) takes only how much the
+                // picture covers, not its colours.
+                const bool maskOnly = v0.edge < -0.5f;
+                float r = vr * (maskOnly ? t[3] : t[0]), g = vg * (maskOnly ? t[3] : t[1]), b = vb * (maskOnly ? t[3] : t[2]);
                 const float pa = va * t[3] * eaten.keep;
-                applyShine(r, g, b, va * t[3], eaten.rim);
+                if (!maskOnly) {
+                    applyShine(r, g, b, va * t[3], eaten.rim);
+                }
                 r *= eaten.keep;
                 g *= eaten.keep;
                 b *= eaten.keep;
@@ -127,8 +133,10 @@ void drawTriangle(std::vector<float>& canvas, int width, int height, const Sprit
                 continue;
             }
             float r = vr, g = vg, b = vb;
-            applyTone(r, g, b, sample.tone);
-            applyShine(r, g, b, va, std::max(sample.shine, eaten.rim));
+            if (v0.edge > -0.5f) {  // a distortion mask (edge below 0) is coverage only
+                applyTone(r, g, b, sample.tone);
+                applyShine(r, g, b, va, std::max(sample.shine, eaten.rim));
+            }
             // Normal's rule is source + destination * (1 - source alpha); the
             // other modes are in Blend.h.
             float* d = &canvas[index * 4u];

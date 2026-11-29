@@ -1109,6 +1109,8 @@ void Simulation::extract(RenderFrame& frame) const {
         batch.blend = e.blend;
         batch.facing = e.facing;
         batch.glow = e.glow;
+        batch.distortion = e.distortion;
+        batch.distortionLens = e.distortionLens;
         batch.shape = e.spriteShape;
         batch.alongMotion = e.alongMotion;
         batch.stretch = e.stretch;

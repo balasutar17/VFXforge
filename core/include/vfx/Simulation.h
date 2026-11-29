@@ -97,6 +97,9 @@ struct RenderBatch {
     std::uint32_t first = 0;
     std::uint32_t count = 0;
     bool blurCopies = false;  // motion-blur copies of the next batch's particles, not particles
+    // Drawn as distortion, not colour (see EmitterProgram::distortion).
+    float distortion = 0;
+    bool distortionLens = false;
 };
 
 // Everything needed to draw one moment of an effect. The renderer reads this

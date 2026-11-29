@@ -1,5 +1,6 @@
 #include "vfx/editor/Frames.h"
 #include "vfx/editor/Impact.h"
+#include "vfx/editor/Distortion.h"
 
 #include <algorithm>
 #include <cmath>
@@ -58,6 +59,7 @@ Result<FramesWritten> exportFrames(const Effect& effect, const FrameOptions& opt
     Simulation simulation(compileEffect(effect));
     RenderFrame frame;
     SpriteMesh mesh;
+    SpriteMesh maskMesh;
 
     out.columns = static_cast<int>(std::ceil(std::sqrt(static_cast<double>(out.frames))));
     out.rows = (out.frames + out.columns - 1) / out.columns;
@@ -94,6 +96,12 @@ Result<FramesWritten> exportFrames(const Effect& effect, const FrameOptions& opt
                                     : drawPicture(mesh, options.width, options.height, ScreenColor{0, 0, 0},
                                                   options.images);
         Picture picture = drawn;
+        // Distortion layers bend what the others drew.
+        if (hasDistortion(frame)) {
+            buildSpriteMesh(frame, view, maskMesh, options.images, SpritePass::DistortionMask);
+            const Picture mask = drawPicture(maskMesh, options.width, options.height, ScreenColor{0, 0, 0}, options.images);
+            applyDistortion(picture, mask, t);
+        }
         if (impacts) {
             applyCameraKick(picture, cameraKickAt(effect, events, t), pixelsPerUnit, true);
             if (!options.transparent) {

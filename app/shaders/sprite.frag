@@ -496,9 +496,15 @@ void shade() {
 
     // Being eaten away as it dies.
     if (vExtra.z > 0.0 && shape != -2) {
-        vec2 eaten = dissolveAt(vExtra.xy, vExtra.z, vExtra.w, vSoft, vShape.w);
+        vec2 eaten = dissolveAt(vExtra.xy, vExtra.z, vExtra.w, vSoft, max(vShape.w, 0.0));
         cover *= eaten.x;
         shine = max(shine, eaten.y);
+    }
+
+    // A distortion mask (edge below 0): how much the shape covers, nothing more.
+    if (vShape.w < -0.5) {
+        fragColor = vColor * (cover * qt_Opacity);
+        return;
     }
 
     // Toon shading: a highlight moves toward white at the particle's own

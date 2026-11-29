@@ -370,6 +370,14 @@ Registry::Registry() {
         P("glow", "Glow", ValueKind::Float, num(1.0))
             .simple().range(0, 1000).ui(0, 10)
             .help("Brightness multiplier. Above 1 the particle glows."),
+        P("distortion", "Distortion", ValueKind::Float, num(0.0))
+            .range(0, 1).ui(0, 1)
+            .help("Above 0 the layer bends what is behind it instead of drawing a colour: "
+                  "heat haze over fire, or a shockwave's ripple. How strongly."),
+        P("distortionStyle", "Distortion Style", ValueKind::Enum, text("haze"))
+            .options({"haze", "lens"})
+            .help("Haze shimmers, as hot air does. Lens bends light at the shapes' edges, as "
+                  "glass or a shockwave ring does."),
         P("facing", "Facing", ValueKind::Enum, text("camera"))
             .options({"camera", "plane"})
             .help("Turn toward the camera, or stay flat on the effect's plane."),

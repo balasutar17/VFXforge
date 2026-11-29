@@ -328,6 +328,14 @@ public:
         return *this;
     }
 
+    // Drawn as distortion: bends what is behind it, as heat haze (shimmer)
+    // or a lens (bending at the shapes' edges), this strongly.
+    Make& distort(double strength, bool lens = false) {
+        put("sprite", "distortion", strength);
+        put("sprite", "distortionStyle", std::string(lens ? "lens" : "haze"));
+        return *this;
+    }
+
     Layer done(double effectDuration) {
         if (!timed_) {
             layer_.start = 0.0;

@@ -113,9 +113,14 @@ void shade() {
         float shine = t.g;
         float cover = t.b;
         if (vExtra.z > 0.0) {
-            vec2 eaten = dissolveAt(vExtra.xy, vExtra.z, vExtra.w, vSoft, vShape.w);
+            vec2 eaten = dissolveAt(vExtra.xy, vExtra.z, vExtra.w, vSoft, max(vShape.w, 0.0));
             cover *= eaten.x;
             shine = max(shine, eaten.y);
+        }
+        // A distortion mask (edge below 0): how much the shape covers, nothing more.
+        if (vShape.w < -0.5) {
+            fragColor = vColor * (cover * qt_Opacity);
+            return;
         }
         // Toon shading: a highlight moves toward white at the particle's own
         // brightness; a shadow dims.
@@ -138,6 +143,11 @@ void shade() {
         float noise = fract(52.9829189 * fract(dot(where, vec2(0.06711056, 0.00583715)))) - 0.5;
         result.rgb = max(result.rgb + vec3(noise / 255.0) * clamp(cover * 40.0, 0.0, 1.0), vec3(0.0));
         fragColor = result;
+        return;
+    }
+    if (vShape.w < -0.5) {
+        // A distortion mask: how much the picture covers, not its colours.
+        fragColor = vColor * (t.a * qt_Opacity);
         return;
     }
     vec3 rgb = vColor.rgb * t.rgb;
