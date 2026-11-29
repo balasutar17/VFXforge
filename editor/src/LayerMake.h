@@ -336,6 +336,19 @@ public:
         return *this;
     }
 
+    // Lit as if it had volume (see vfx/editor/Lighting.h): this strongly,
+    // from this angle (degrees, 90 from above), with an under light (the
+    // glow of fire beneath) of this strength and colour.
+    Make& lit(double strength = 1.0, double angle = 125.0, double under = 0.0, unsigned underRgb = 0xff7a2a,
+              double shadow = 0.35, double rim = 0.25) {
+        put("sprite", "lighting", strength);
+        put("sprite", "lightAngle", angle);
+        put("sprite", "underLight", under);
+        put("sprite", "underColor", hex(underRgb, 1.0));
+        put("sprite", "shadowSide", shadow);
+        return put("sprite", "rimLight", rim);
+    }
+
     // A keyframe (see vfx/Keyframes.h): `channel` is this at `t` seconds
     // from the layer's start, reached and left as `ease` says.
     Make& key(const char* channel, double t, double v, KeyEase ease = KeyEase::Ease) {

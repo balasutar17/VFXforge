@@ -244,6 +244,20 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
         const float maskG = maskPass && batch.distortionLens ? batch.distortion : 0.0f;
         const bool additive = maskPass || batch.blend == BlendMode::Additive;
         const bool onPlane = !frame.flat && batch.facing == Facing::Plane;
+        // Lit particles carry their light on every corner (see Lighting.h).
+        const bool lit = !maskPass && batch.lighting > 0.0f;
+        float litLight[4] = {0, 0, 0, 0}, litKey[4] = {1, 1, 1, 0}, litUnder[4] = {1, 0.2f, 0.02f, 0};
+        if (lit) {
+            litLight[0] = batch.lighting;
+            litLight[1] = batch.lightAngle * 3.14159265f / 180.0f;
+            litLight[2] = batch.shadowSide;
+            litLight[3] = batch.rimLight;
+            for (int c = 0; c < 3; ++c) {
+                litKey[c] = toScreen(batch.lightColor[c]);
+                litUnder[c] = toScreen(batch.underColor[c]);
+            }
+            litKey[3] = batch.underLight;
+        }
         const float glow = batch.glow > 0.0f ? batch.glow : 0.0f;
         const float lean = frame.flat && !batch.alongMotion && batch.tilt > 0.0f
                                ? std::cos(std::min(batch.tilt, 89.0f) * 3.14159265f / 180.0f)
@@ -392,6 +406,11 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
             v.seed = batch.dissolves ? p.seed : 0.0f;
             v.edge = maskPass ? -1.0f : batch.dissolveEdge;  // below 0: a mask, coverage only
             v.soft = batch.dissolveSoft;
+            if (lit) {
+                std::copy(std::begin(litLight), std::end(litLight), v.light);
+                std::copy(std::begin(litKey), std::end(litKey), v.lightKey);
+                std::copy(std::begin(litUnder), std::end(litUnder), v.lightUnder);
+            }
 
             int cellX = 0, cellY = 0;
             if (picture) {
@@ -424,10 +443,18 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
                         return false;
                     }
                     v.depth = 1.0f / camera::depthOf(camera, wx, wy, wz);
+                    v.ballX = cx * cs - cy * sn;
+                    v.ballY = cx * sn + cy * cs;
                 } else {
                     v.x = px + cx * axX + cy * ayX;
                     v.y = py + cx * axY + cy * ayY;
                     v.depth = centreKey;
+                    if (lit) {
+                        const float ax = std::max(1e-6f, std::hypot(axX, axY));
+                        const float ay = std::max(1e-6f, std::hypot(ayX, ayY));
+                        v.ballX = cx * axX / ax + cy * ayX / ay;
+                        v.ballY = -(cx * axY / ax + cy * ayY / ay);
+                    }
                 }
                 if (picture) {
                     v.u = (static_cast<float>(cellX) + fu) / static_cast<float>(columns) + insetU * (1.0f - 2.0f * fu);

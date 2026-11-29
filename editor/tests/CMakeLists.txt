@@ -13,6 +13,7 @@ add_executable(vfx_editor_tests
     test_psd.cpp
     test_impact.cpp
     test_distortion.cpp
+    test_lighting.cpp
     test_reference.cpp
     test_reference_lines.cpp
     test_session.cpp

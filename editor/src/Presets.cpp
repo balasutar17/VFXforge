@@ -2315,6 +2315,24 @@ Effect chargeUp(const IdSource& id) {
     return e;
 }
 
+// ---- Lit smoke: smoke with volume, lit by a light (see Lighting.h).
+
+Effect litSmokePlume(const IdSource& id) {
+    Effect e = begin(id, "Lit Smoke Plume", 3.0);
+    // A thick column of smoke from a fire, sunlit from the upper left, its
+    // underside warmed by the flames.
+    add(e, Make(id, "Smoke").rate(26).rect(0.6, 0.1).life(2.4, 3.0).speed(0.9, 1.3).aim(90, 12).size(0.9, 1.3)
+               .turn(0, 360).color(0x8d8782, 0.85).gravity(0, 0.25).drag(0.6).spin(-25, 25)
+               .sizeOver({{0, 0.45}, {1, 1.9}}).fade({{0, 0}, {0.12, 1}, {0.7, 0.8}, {1, 0}}).look("smoke")
+               .turbulence(0.25, 1.0, 0.4).lit(1.0, 135, 0.7, 0xff7a2a, 0.3, 0.3));
+    add(e, Make(id, "Fire").rate(40).rect(0.5, 0.1).life(0.4, 0.7).speed(0.6, 1.0).aim(90, 10).size(0.5, 0.8)
+               .turn(0, 360).color(0xff8a2a).gravity(0, 0.6).sizeOver({{0, 1}, {1, 0.2}})
+               .fade({{0, 0}, {0.2, 1}, {1, 0}}).look("fireball").additive().glow(1.4));
+    add(e, Make(id, "Embers").rate(14).rect(0.5, 0.1).life(0.8, 1.6).speed(0.8, 1.8).aim(90, 25).size(0.03, 0.06)
+               .color(0xffb050).gravity(0, 0.4).fade({{0, 1}, {1, 0}}).additive().glow(2.0).turbulence(0.4, 1.5, 0.6));
+    return e;
+}
+
 // ---- Sabers and beams, after the saber styles Bala sent: a straight line
 // of light with a core, a glow and its own character.
 
@@ -3636,6 +3654,7 @@ const std::vector<Entry>& table() {
         {describe("win-frame-flash", "Win Frame Flash", "Energy Frames", "A winning symbol's frame fills with light, flashes and settles.", 0, 0, 3.4f, 0.15), winFrameFlash},
         {describe("sun-orb", "Sun Orb", "Energy Frames", "A blazing orb with flares and crackling filaments.", 0, 0, 3.4f, 1.0), sunOrb},
         {describe("comet-trail", "Comet Trail", "Energy Frames", "A comet running along an arc, trailing glitter.", 0, 0, 3.0f, 0.9), cometTrail},
+        {describe("lit-smoke-plume", "Lit Smoke Plume", "Lit Smoke", "A thick column of smoke, sunlit from above, its underside warmed by the fire.", 0, 2.2f, 6.0f, 2.5), litSmokePlume},
         {describe("fly-by-comet", "Fly-by Comet", "Keyframed", "A comet flying across on eased keys, its tail left behind in the air.", 0, 0, 5.0f, 0.9), flyByComet},
         {describe("sweeping-spray", "Sweeping Spray", "Keyframed", "A fountain turning from side to side, pulsing as it sweeps.", 0, 1.0f, 7.0f, 1.2), sweepingSpray},
         {describe("charge-up", "Charge Up", "Keyframed", "Energy gathers faster and brighter, holds, then lets go.", 0, 0, 5.0f, 1.25), chargeUp},
@@ -3796,12 +3815,74 @@ void addLibraryImpact(Effect& effect, std::string_view id, const IdSource& newId
     }
 }
 
+// Lit smoke (see Lighting.h): the library's smoke and dust, drawn with the
+// Smoke or Puff shape and laid on normally, is lit as if it had volume, from
+// above and to the left. Where the effect has fire (a warm layer that glows),
+// the smoke's underside takes its light too. Toon effects keep their flat
+// cartoon shading.
+void lightLibrarySmoke(Effect& effect, const PresetInfo& info) {
+    if (info.category == "Toon" || info.id.find("toon") != std::string::npos) {
+        return;
+    }
+    const auto text = [](const Layer& layer, const char* type, const char* key) -> std::string {
+        for (const Module& m : layer.modules) {
+            if (m.type == type) {
+                if (const auto* v = std::get_if<std::string>(m.find(key))) {
+                    return *v;
+                }
+            }
+        }
+        return {};
+    };
+    const auto number = [](const Layer& layer, const char* type, const char* key) -> double {
+        for (const Module& m : layer.modules) {
+            if (m.type == type) {
+                if (const auto* v = std::get_if<double>(m.find(key))) {
+                    return *v;
+                }
+            }
+        }
+        return 0.0;
+    };
+    bool fire = false;
+    for (const Layer& layer : effect.layers) {
+        if (text(layer, "sprite", "blend") != "additive") {
+            continue;
+        }
+        for (const Module& m : layer.modules) {
+            if (m.type != "initial") {
+                continue;
+            }
+            if (const auto* c = std::get_if<Color>(m.find("color"))) {
+                fire = fire || (c->r > 0.6 && c->r > 2.0 * c->b && c->g < 0.9 * c->r);
+            }
+        }
+    }
+    for (Layer& layer : effect.layers) {
+        const std::string shape = text(layer, "sprite", "shape");
+        if ((shape != "smoke" && shape != "puff") || text(layer, "sprite", "blend") == "additive" ||
+            number(layer, "sprite", "lighting") > 0.0 || number(layer, "sprite", "distortion") > 0.0) {
+            continue;
+        }
+        for (Module& m : layer.modules) {
+            if (m.type != "sprite") {
+                continue;
+            }
+            *m.find("lighting") = 0.9;
+            if (fire) {
+                *m.find("underLight") = 0.55;
+            }
+        }
+    }
+}
+
 Result<Effect> makePreset(std::string_view id, const IdSource& newId) {
     for (const Entry& entry : table()) {
         if (entry.info.id == id) {
             Result<Effect> made = entry.build(newId);
             if (made) {
                 addLibraryImpact(made.value(), id, newId);
+                lightLibrarySmoke(made.value(), entry.info);
             }
             return made;
         }

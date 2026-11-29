@@ -303,6 +303,14 @@ struct EmitterProgram {
     // otherwise it shimmers like heat haze.
     float distortion = 0;
     bool distortionLens = false;
+    // Lit as if it had volume (see vfx/editor/Lighting.h). 0 is flat colour.
+    float lighting = 0;
+    float lightAngle = 125;          // degrees round the screen, 0 from the right, 90 from above
+    float lightColor[3] = {1, 1, 1}; // linear
+    float shadowSide = 0.35f;
+    float rimLight = 0.25f;
+    float underLight = 0;
+    float underColor[3] = {1, 0.2f, 0.02f};
     SpriteShape spriteShape = SpriteShape::Soft;
     ShapeEdit shapeEdit;       // changes to the shape's own design
     bool alongMotion = false;  // point each particle the way it is moving

@@ -1126,6 +1126,20 @@ J layerJson(const Effect& effect, const Layer& layer, int order,
         distortion["lens"] = e.distortionLens;
         render["distortion"] = std::move(distortion);
     }
+    if (e.lighting > 0.0f && e.distortion <= 0.0f) {
+        // Lit smoke, by the particle shader: colours as the screen shows them.
+        J lit = J::object();
+        lit["strength"] = round6(e.lighting);
+        lit["angle"] = round6(e.lightAngle * 3.14159265358979 / 180.0);
+        lit["shadow"] = round6(e.shadowSide);
+        lit["rim"] = round6(e.rimLight);
+        lit["under"] = round6(e.underLight);
+        lit["color"] = J::array({round6(linearToSrgb(e.lightColor[0])), round6(linearToSrgb(e.lightColor[1])),
+                                 round6(linearToSrgb(e.lightColor[2]))});
+        lit["underColor"] = J::array({round6(linearToSrgb(e.underColor[0])), round6(linearToSrgb(e.underColor[1])),
+                                      round6(linearToSrgb(e.underColor[2]))});
+        render["lit"] = std::move(lit);
+    }
     render["additive"] = unityBlend == BlendMode::Additive;
     render["glow"] = round6(glow);
     render["order"] = order;

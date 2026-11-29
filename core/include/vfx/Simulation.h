@@ -47,6 +47,14 @@ struct RenderBatch {
     BlendMode blend = BlendMode::Alpha;
     Facing facing = Facing::Camera;
     float glow = 1;
+    // Lit as if it had volume (see EmitterProgram); 0 is flat colour.
+    float lighting = 0;
+    float lightAngle = 125;
+    float lightColor[3] = {1, 1, 1};
+    float shadowSide = 0.35f;
+    float rimLight = 0.25f;
+    float underLight = 0;
+    float underColor[3] = {1, 0.2f, 0.02f};
     SpriteShape shape = SpriteShape::Soft;
     bool alongMotion = false;  // point each particle the way it is moving
     float stretch = 0;         // seconds of travel drawn as a streak

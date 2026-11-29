@@ -1143,6 +1143,17 @@ void Simulation::extract(RenderFrame& frame) const {
         batch.glow = e.glow;
         batch.distortion = e.distortion;
         batch.distortionLens = e.distortionLens;
+        batch.lighting = e.lighting;
+        if (e.lighting > 0.0f) {
+            batch.lightAngle = e.lightAngle;
+            batch.shadowSide = e.shadowSide;
+            batch.rimLight = e.rimLight;
+            batch.underLight = e.underLight;
+            for (int c = 0; c < 3; ++c) {
+                batch.lightColor[c] = e.lightColor[c];
+                batch.underColor[c] = e.underColor[c];
+            }
+        }
         batch.shape = e.spriteShape;
         batch.alongMotion = e.alongMotion;
         batch.stretch = e.stretch;

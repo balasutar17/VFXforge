@@ -247,8 +247,18 @@ const QSGGeometry::AttributeSet& spriteAttributes() {
         // How soft a dissolving edge is, and how far away the corner is.
         QSGGeometry::Attribute::createWithAttributeType(5, 2, QSGGeometry::FloatType,
                                                         QSGGeometry::UnknownAttribute),
+        // Lit particles (see Lighting.h): the light, its colour, the under
+        // light's colour, and where the corner is on the particle as a ball.
+        QSGGeometry::Attribute::createWithAttributeType(6, 4, QSGGeometry::FloatType,
+                                                        QSGGeometry::UnknownAttribute),
+        QSGGeometry::Attribute::createWithAttributeType(7, 4, QSGGeometry::FloatType,
+                                                        QSGGeometry::UnknownAttribute),
+        QSGGeometry::Attribute::createWithAttributeType(8, 4, QSGGeometry::FloatType,
+                                                        QSGGeometry::UnknownAttribute),
+        QSGGeometry::Attribute::createWithAttributeType(9, 2, QSGGeometry::FloatType,
+                                                        QSGGeometry::UnknownAttribute),
     };
-    static const QSGGeometry::AttributeSet set = {6, static_cast<int>(sizeof(SpriteVertex)),
+    static const QSGGeometry::AttributeSet set = {10, static_cast<int>(sizeof(SpriteVertex)),
                                                   attributes};
     return set;
 }

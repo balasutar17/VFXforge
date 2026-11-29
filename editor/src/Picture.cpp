@@ -8,6 +8,7 @@
 #include "vfx/editor/Archive.h"
 #include "vfx/editor/Blend.h"
 #include "vfx/editor/Image.h"
+#include "vfx/editor/Lighting.h"
 #include "vfx/editor/Model.h"
 #include "vfx/editor/ShapeLibrary.h"
 #include "vfx/editor/Shapes.h"
@@ -48,6 +49,31 @@ void drawTriangle(std::vector<float>& canvas, int width, int height, const Sprit
         const float dvdy = (e0.b * v0.v + e1.b * v1.v + e2.b * v2.v) / area * h;
         footprint = std::max(std::sqrt(dudx * dudx + dvdx * dvdx),
                              std::sqrt(dudy * dudy + dvdy * dvdy));
+    }
+
+    // Lit particles (see Lighting.h) read how their coverage changes from
+    // one screen pixel to the next, so where each point moves on the
+    // particle for a step right and a step down.
+    LightSetting light;
+    const bool lit = v0.light[0] > 0.0f && v0.edge > -0.5f && v0.shape > -1.5f;
+    float stepRightU = 0, stepRightV = 0, stepDownU = 0, stepDownV = 0, perPixel = 1;
+    if (lit) {
+        light.strength = v0.light[0];
+        light.angle = v0.light[1];
+        light.shadow = v0.light[2];
+        light.rim = v0.light[3];
+        light.under = v0.lightKey[3];
+        for (int c = 0; c < 3; ++c) {
+            light.key[c] = v0.lightKey[c];
+            light.underRgb[c] = v0.lightUnder[c];
+        }
+        stepRightU = (e0.a * v0.u + e1.a * v1.u + e2.a * v2.u) / area;
+        stepRightV = (e0.a * v0.v + e1.a * v1.v + e2.a * v2.v) / area;
+        stepDownU = (e0.b * v0.u + e1.b * v1.u + e2.b * v2.u) / area;
+        stepDownV = (e0.b * v0.v + e1.b * v1.v + e2.b * v2.v) / area;
+        // One screen pixel, in the particle's own -1..1 units.
+        perPixel = std::max(1e-6f, 0.5f * (std::hypot(2.0f * stepRightU, 2.0f * stepRightV) +
+                                           std::hypot(2.0f * stepDownU, 2.0f * stepDownV)));
     }
 
     const float minX = std::min({v0.x, v1.x, v2.x}), maxX = std::max({v0.x, v1.x, v2.x});
@@ -108,6 +134,14 @@ void drawTriangle(std::vector<float>& canvas, int width, int height, const Sprit
                 // picture covers, not its colours.
                 const bool maskOnly = v0.edge < -0.5f;
                 float r = vr * (maskOnly ? t[3] : t[0]), g = vg * (maskOnly ? t[3] : t[1]), b = vb * (maskOnly ? t[3] : t[2]);
+                if (lit) {
+                    float right[4], down[4];
+                    sampleMips(*picture, u + stepRightU, v + stepRightV, footprint, right);
+                    sampleMips(*picture, u + stepDownU, v + stepDownV, footprint, down);
+                    applyLight(r, g, b, t[3], (right[3] - t[3]) / perPixel, -(down[3] - t[3]) / perPixel,
+                               w0 * v0.ballX + w1 * v1.ballX + w2 * v2.ballX, w0 * v0.ballY + w1 * v1.ballY + w2 * v2.ballY,
+                               light);
+                }
                 const float pa = va * t[3] * eaten.keep;
                 if (!maskOnly) {
                     applyShine(r, g, b, va * t[3], eaten.rim);
@@ -135,6 +169,18 @@ void drawTriangle(std::vector<float>& canvas, int width, int height, const Sprit
             float r = vr, g = vg, b = vb;
             if (v0.edge > -0.5f) {  // a distortion mask (edge below 0) is coverage only
                 applyTone(r, g, b, sample.tone);
+                if (lit) {
+                    const auto coverAt = [&](float du, float dv) {
+                        const float uu = u + du, vv = v + dv;
+                        return sampleShapeEdited(static_cast<int>(shape), edit, 2.0f * uu - 1.0f, 1.0f - 2.0f * vv,
+                                                 v0.aaX, v0.aaY).cover;
+                    };
+                    const float right = coverAt(stepRightU, stepRightV);
+                    const float down = coverAt(stepDownU, stepDownV);
+                    applyLight(r, g, b, sample.cover, (right - sample.cover) / perPixel,
+                               -(down - sample.cover) / perPixel, w0 * v0.ballX + w1 * v1.ballX + w2 * v2.ballX,
+                               w0 * v0.ballY + w1 * v1.ballY + w2 * v2.ballY, light);
+                }
                 applyShine(r, g, b, va, std::max(sample.shine, eaten.rim));
             }
             // Normal's rule is source + destination * (1 - source alpha); the

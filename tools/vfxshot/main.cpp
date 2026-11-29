@@ -36,6 +36,7 @@ const char* kUsage =
     "      and --place x,y,z,turn,height to draw it on a model, and --orbit yaw,pitch\n"
     "      to see a 3D effect from another side, and --blur share to draw with that much\n"
     "      motion blur (a share of a frame; 0 for none) in place of the effect's own,\n"
+    "      and --lighting strength to draw lit smoke this strongly (0 flat) in place of its own,\n"
     "      and --impacts yes to draw the camera's shake and impact flash into it.\n"
     "      Draw one preset at one moment.\n"
     "  vfxshot sheet <out.png> [--category name] [--cell WxH]\n"
@@ -84,6 +85,8 @@ bool gPitchGiven = false;  // --orbit was on the command line
 double gBlur = -1.0;
 // Draw the camera impacts (shake and flash) into the picture (--impacts).
 bool gImpacts = false;
+// Lit particles at this strength in place of their own (--lighting; -1 keeps theirs, 0 draws flat).
+double gLighting = -1.0;
 
 Picture draw(const Effect& effect, double time, const View& view) {
     Simulation simulation(compileEffect(effect));
@@ -92,6 +95,11 @@ Picture draw(const Effect& effect, double time, const View& view) {
     simulation.extract(frame);
     if (gBlur >= 0.0) {
         frame.shutter = static_cast<float>(gBlur / (effect.frameRate > 0.0 ? effect.frameRate : 30.0));
+    }
+    if (gLighting >= 0.0) {
+        for (RenderBatch& batch : frame.batches) {
+            batch.lighting = batch.lighting > 0.0f ? static_cast<float>(gLighting) : 0.0f;
+        }
     }
     SpriteMesh mesh;
     if (gModel) {
@@ -168,6 +176,7 @@ int main(int argc, char** argv) {
         postFx().shoulder = postFx().bloom > 0 ? 1.0f : 0.0f;
     }
     gBlur = std::atof(option(args, "--blur", "-1").c_str());
+    gLighting = std::atof(option(args, "--lighting", "-1").c_str());
     gImpacts = option(args, "--impacts", "no") != "no";
     const std::string orbit = option(args, "--orbit", "30,15");
     gPitchGiven = orbit != "30,15";

@@ -12,6 +12,10 @@ layout(location = 3) in vec4 vExtra;     // own position (x, y), how far eaten a
 layout(location = 4) in float vSoft;     // how soft a dissolving edge is, 0 to 1
 layout(location = 5) in float vDepth;    // how far away (see sprite.vert)
 layout(location = 6) in vec2 vScreen;    // where on the viewport, 0 to 1
+layout(location = 7) in vec4 vLight;       // lit: strength, light angle, shadow side, rim light
+layout(location = 8) in vec4 vLightKey;    // lit: the light's colour, the under light's strength
+layout(location = 9) in vec4 vLightUnder;  // lit: the under light's colour
+layout(location = 10) in vec2 vBall;       // lit: where on the particle seen as a ball
 
 layout(location = 0) out vec4 fragColor;
 
@@ -29,6 +33,37 @@ layout(std140, binding = 0) uniform buf {
 // sixteen bits of it in red and green, with blue set where there is any
 // model at all. The picture renderer does the same sums in Picture.cpp.
 layout(binding = 2) uniform sampler2D modelDepth;
+
+// Lit particles: the same sums as editor/include/vfx/editor/Lighting.h.
+// The slope of the cover on the screen, per particle radius, toward the
+// right and the top. Measured through the viewport position's own slopes,
+// so it comes out the same whichever way up the graphics card counts.
+vec2 coverSlope(float cover) {
+    vec2 p = vScreen * itemSize;
+    mat2 j = mat2(dFdx(p), dFdy(p));
+    vec2 g = vec2(dFdx(cover), dFdy(cover));
+    float det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
+    if (abs(det) < 1e-8) {
+        return vec2(0.0);
+    }
+    vec2 view = inverse(transpose(j)) * g;
+    float aa = max(0.5 * (vShape.y + vShape.z), 1e-6);
+    return vec2(view.x, -view.y) / aa;
+}
+
+vec3 applyLight(vec3 rgb, float cover, vec2 slope) {
+    float strength = vLight.x;
+    vec2 ball = vBall;
+    float bz = sqrt(max(0.0, 1.0 - dot(ball, ball)));
+    vec3 n = normalize(vec3(ball - slope * 0.8, bz + 0.35));
+    vec3 l = normalize(vec3(cos(vLight.y), sin(vLight.y), 0.55));
+    float key = min(1.6, max(0.0, dot(n, l) + 0.6) / (l.z + 0.6));
+    float rim = vLight.w * (1.0 - cover) * (1.0 - cover) * key;
+    float under = vLightKey.w * min(1.0, max(0.0, -n.y + 0.15) / 1.15);
+    vec3 light = vec3(vLight.z) + (1.0 - vLight.z) * key * vLightKey.rgb + rim * vLightKey.rgb +
+                 under * vLightUnder.rgb;
+    return max(rgb * (vec3(1.0) + (light - vec3(1.0)) * strength), vec3(0.0));
+}
 
 float seenHere() {
     if (modelOn < 0.5) {
@@ -501,6 +536,9 @@ void shade() {
         shine = max(shine, eaten.y);
     }
 
+    // Lit: how the cover slopes here (worked out by every pixel alike, before any returns).
+    vec2 slope = coverSlope(cover);
+
     // A distortion mask (edge below 0): how much the shape covers, nothing more.
     if (vShape.w < -0.5) {
         fragColor = vColor * (cover * qt_Opacity);
@@ -515,6 +553,9 @@ void shade() {
         rgb = (rgb + (vec3(most) - rgb) * (0.5 * tone)) * (1.0 + 0.3 * tone);
     } else if (tone < 0.0) {
         rgb *= 1.0 + 0.5 * tone;
+    }
+    if (vLight.x > 0.0 && shape != -2) {
+        rgb = applyLight(rgb, cover, slope);
     }
 
     // Gloss: toward white at the particle's own brightness.

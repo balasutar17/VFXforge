@@ -35,8 +35,18 @@ struct SpriteVertex {
     // the distance, changes evenly across the screen; in 2D the distance
     // itself (see depthFromKey).
     float depth = 0;
+    // Lit as if it had volume (see Lighting.h): strength (0 flat), the
+    // light's angle round the screen in radians, how bright the shadow side
+    // is, and the rim light; then the light's colour and the under light's
+    // strength; then the under light's colour. Colours as the screen shows them.
+    float light[4] = {0, 0, 0, 0};
+    float lightKey[4] = {1, 1, 1, 0};
+    float lightUnder[4] = {1, 0.2f, 0.02f, 0};
+    // Where this corner is on the particle seen as a ball, toward the right
+    // and the top of the screen (1 at its edge), for lighting it round.
+    float ballX = 0, ballY = 0;
 };
-static_assert(sizeof(SpriteVertex) == 72, "the graphics code copies these as raw bytes");
+static_assert(sizeof(SpriteVertex) == 128, "the graphics code copies these as raw bytes");
 
 // The distance a corner's depth stands for.
 inline float depthFromKey(float key, bool flat) { return flat ? key : (key > 0.0f ? 1.0f / key : 1e30f); }

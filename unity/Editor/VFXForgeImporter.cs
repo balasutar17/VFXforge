@@ -997,6 +997,23 @@ namespace VFXForge.EditorTools
             material.SetFloat("_Additive", Bool(renderInfo, "additive", false) ? 1f : 0f);
             material.SetFloat("_MotionAxis", mode == "stretched" ? StretchedMotionAxis : 0f);
 
+            // ---- lit smoke: lit as if it had volume, by the particle shader
+            var litInfo = Obj(renderInfo, "lit");
+            if (litInfo != null)
+            {
+                material.SetFloat("_Lighting", (float)Num(litInfo, "strength", 0));
+                material.SetFloat("_VFLightAngle", (float)Num(litInfo, "angle", 2.18));
+                material.SetFloat("_ShadowSide", (float)Num(litInfo, "shadow", 0.35));
+                material.SetFloat("_RimLight", (float)Num(litInfo, "rim", 0.25));
+                material.SetFloat("_UnderLight", (float)Num(litInfo, "under", 0));
+                var key = Floats(litInfo, "color");
+                if (key.Length >= 3)
+                    material.SetColor("_VFLightColor", new Color(key[0], key[1], key[2], 1f));
+                var under = Floats(litInfo, "underColor");
+                if (under.Length >= 3)
+                    material.SetColor("_VFUnderColor", new Color(under[0], under[1], under[2], 1f));
+            }
+
             // ---- dissolve: eaten away in ragged patches toward the end of its life
             var dissolveInfo = Obj(renderInfo, "dissolve");
             if (dissolveInfo != null)

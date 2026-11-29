@@ -647,6 +647,25 @@ int main(int argc, char* argv[]) {
                                 controller.play();
                                 controller.openPreset(QStringLiteral("ground-mist"));
                             }
+                            // Lit smoke: the plume drawn by the graphics card with
+                            // its light (the shaders' lighting sums compile and run).
+                            {
+                                QTextStream litOut(&selfTest.report);
+                                selfTestStep(QStringLiteral("lit smoke"));
+                                controller.openPreset(QStringLiteral("lit-smoke-plume"));
+                                controller.pause();
+                                controller.seek(2.5);
+                                controller.tick(0.0);
+                                QTest::qWait(200);
+                                const int shown = capture(window, selfTest, QStringLiteral("-lit"), QStringLiteral("lit smoke"));
+                                litOut << "lit smoke: " << shown << " pixels lit\n";
+                                if (!software && shown < 500) {
+                                    litOut << "FAIL: the lit smoke plume shows nothing\n";
+                                    selfTest.result = 1;
+                                }
+                                controller.play();
+                                controller.openPreset(QStringLiteral("ground-mist"));
+                            }
                             // The Photoshop link: a .psd as a layer's picture,
                             // then saved again (written aside and renamed over,
                             // as Photoshop does) and picked up on its own.

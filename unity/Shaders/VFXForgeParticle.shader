@@ -20,6 +20,13 @@ Shader "VFX Forge/Particle"
         _Rows ("Rows in the picture", Float) = 4
         _Glow ("Glow", Float) = 1
         _Fade ("Keyed opacity of the whole layer", Range(0, 1)) = 1
+        _Lighting ("Lit smoke: how strongly", Range(0, 1)) = 0
+        _VFLightAngle ("Lit smoke: light angle (radians round the screen, 0 from the right)", Float) = 2.18
+        _VFLightColor ("Lit smoke: light colour", Color) = (1, 0.97, 0.92, 1)
+        _ShadowSide ("Lit smoke: shadow side brightness", Range(0, 1)) = 0.35
+        _RimLight ("Lit smoke: rim light", Range(0, 1)) = 0.25
+        _UnderLight ("Lit smoke: under light", Range(0, 1)) = 0
+        _VFUnderColor ("Lit smoke: under light colour", Color) = (1, 0.48, 0.16, 1)
         [Toggle] _Additive ("Glow blending (additive)", Float) = 0
         _MotionAxis ("Streak direction", Float) = 0
         [Toggle] _Picture ("Draw the picture as painted", Float) = 0
@@ -68,6 +75,13 @@ Shader "VFX Forge/Particle"
             float _DissolveEdge;
             float _SheetColumns;
             float _SheetRows;
+            float _Lighting;
+            float _VFLightAngle;
+            float4 _VFLightColor;
+            float _ShadowSide;
+            float _RimLight;
+            float _UnderLight;
+            float4 _VFUnderColor;
 
             struct appdata
             {
@@ -84,6 +98,7 @@ Shader "VFX Forge/Particle"
                 float4 pos : SV_POSITION;
                 float4 color : COLOR;
                 float4 uv : TEXCOORD0;
+                float4 screen : TEXCOORD1;
             };
 
             v2f vert(appdata v)
@@ -92,7 +107,41 @@ Shader "VFX Forge/Particle"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.color = v.color;
                 o.uv = v.uv;
+                o.screen = ComputeScreenPos(o.pos);
                 return o;
+            }
+
+            // Lit smoke: the same sums as VFX Forge (vfx/editor/Lighting.h).
+            // own is where this is on the particle (-1 to 1, up the particle);
+            // screen where it is on the screen. The particle is seen as a ball
+            // with its shape's lumps on it, by how its cover slopes.
+            float3 vfLight(float3 rgb, float cover, float2 own, float4 screen)
+            {
+                float2 p = screen.xy / max(screen.w, 1e-6) * _ScreenParams.xy;
+                float2x2 ap = float2x2(ddx(p.x), ddy(p.x), ddx(p.y), ddy(p.y));
+                float2x2 al = float2x2(ddx(own.x), ddy(own.x), ddx(own.y), ddy(own.y));
+                float detP = ap._11 * ap._22 - ap._12 * ap._21;
+                float2 g = float2(ddx(cover), ddy(cover));
+                if (abs(detP) < 1e-8)
+                    return rgb;
+                float2x2 invP = float2x2(ap._22, -ap._12, -ap._21, ap._11) / detP;
+                float2x2 lp = mul(al, invP);
+                float detL = lp._11 * lp._22 - lp._12 * lp._21;
+                if (abs(detL) < 1e-10)
+                    return rgb;
+                float2x2 pl = float2x2(lp._22, -lp._12, -lp._21, lp._11) / detL;
+                float perUnit = 1.0 / sqrt(abs(detL));
+                float2 ball = mul(pl, own) / perUnit;
+                float2 slope = mul(transpose(invP), g) * perUnit;
+                float bz = sqrt(max(0.0, 1.0 - dot(ball, ball)));
+                float3 n = normalize(float3(ball - slope * 0.8, bz + 0.35));
+                float3 l = normalize(float3(cos(_VFLightAngle), sin(_VFLightAngle), 0.55));
+                float key = min(1.6, max(0.0, dot(n, l) + 0.6) / (l.z + 0.6));
+                float rim = _RimLight * (1.0 - cover) * (1.0 - cover) * key;
+                float under = _UnderLight * min(1.0, max(0.0, -n.y + 0.15) / 1.15);
+                float3 light = _ShadowSide + (1.0 - _ShadowSide) * key * _VFLightColor.rgb + rim * _VFLightColor.rgb +
+                               under * _VFUnderColor.rgb;
+                return max(rgb * (1.0 + (light - 1.0) * _Lighting), 0.0);
             }
 
             // Dissolve: the particle eaten away in ragged patches as it dies.
@@ -170,6 +219,8 @@ Shader "VFX Forge/Particle"
                     float a = i.color.a;
                     float3 tint = i.color.rgb * (a * _Glow);
                     float3 prgb = tint * p.rgb * p.a;
+                    if (_Lighting > 0.0)
+                        prgb = vfLight(prgb, p.a, frac(i.uv.xy * float2(_SheetColumns, _SheetRows)) * 2.0 - 1.0, i.screen);
                     float pa = (_Additive > 0.5 ? 0.0 : a) * p.a;
                     // Where on the particle this is: within its own sprite-sheet cell.
                     float2 cell = frac(i.uv.xy * float2(_SheetColumns, _SheetRows));
@@ -216,6 +267,9 @@ Shader "VFX Forge/Particle"
                 {
                     rgb *= 1.0 + 0.5 * tone;
                 }
+
+                if (_Lighting > 0.0)
+                    rgb = vfLight(rgb, cover, local * 2.0 - 1.0, i.screen);
 
                 // Gloss: toward white at the particle's own brightness.
                 float white = max(alpha, max(rgb.r, max(rgb.g, rgb.b)));

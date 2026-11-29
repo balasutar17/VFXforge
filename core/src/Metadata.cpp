@@ -378,6 +378,30 @@ Registry::Registry() {
             .options({"haze", "lens"})
             .help("Haze shimmers, as hot air does. Lens bends light at the shapes' edges, as "
                   "glass or a shockwave ring does."),
+        P("lighting", "Lighting", ValueKind::Float, num(0.0))
+            .range(0, 1).ui(0, 1)
+            .help("Lights the particles as if they had volume, as smoke and clouds do: bright on the side "
+                  "facing the light, in shadow on the other. 0 is flat colour. Strongest on soft shapes "
+                  "(Smoke, Puff, Soft) and on painted smoke."),
+        P("lightAngle", "Light Angle", ValueKind::Float, num(125.0))
+            .range(-360, 360).ui(0, 360)
+            .help("Where the light comes from, in degrees round the screen: 0 from the right, 90 from "
+                  "above, 180 from the left."),
+        P("lightColor", "Light Color", ValueKind::Color, Color{1.0, 0.94, 0.83, 1.0})
+            .help("The colour of the light on the lit side."),
+        P("shadowSide", "Shadow Side", ValueKind::Float, num(0.35))
+            .range(0, 1).ui(0, 1)
+            .help("How bright the side away from the light is: low for deep, dramatic shadow, high for soft "
+                  "light all round."),
+        P("rimLight", "Rim Light", ValueKind::Float, num(0.25))
+            .range(0, 1).ui(0, 1)
+            .help("Light shining through the thin edges, as round smoke with the sun behind it."),
+        P("underLight", "Under Light", ValueKind::Float, num(0.0))
+            .range(0, 1).ui(0, 1)
+            .help("A second light from below: the glow of fire on the underside of an explosion's "
+                  "smoke. How strongly."),
+        P("underColor", "Under Light Color", ValueKind::Color, Color{1.0, 0.188, 0.021, 1.0})
+            .help("The colour of the second light."),
         P("facing", "Facing", ValueKind::Enum, text("camera"))
             .options({"camera", "plane"})
             .help("Turn toward the camera, or stay flat on the effect's plane."),

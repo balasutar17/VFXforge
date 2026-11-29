@@ -687,6 +687,21 @@ std::shared_ptr<const EmitterProgram> compileLayer(const Effect& effect, const L
         e->glow = f(sprite.get<double>("glow"));
         e->distortion = std::clamp(f(sprite.get<double>("distortion")), 0.0f, 1.0f);
         e->distortionLens = sprite.get<std::string>("distortionStyle") == "lens";
+        const auto unit = [](double v) { return std::isfinite(v) ? std::clamp(static_cast<float>(v), 0.0f, 1.0f) : 0.0f; };
+        const auto rgb = [](const Color& c, float out[3]) {
+            const double v[3] = {c.r, c.g, c.b};
+            for (int i = 0; i < 3; ++i) {
+                out[i] = std::isfinite(v[i]) ? std::clamp(static_cast<float>(v[i]), 0.0f, 16.0f) : 1.0f;
+            }
+        };
+        e->lighting = unit(sprite.get<double>("lighting"));
+        const double angle = sprite.get<double>("lightAngle");
+        e->lightAngle = std::isfinite(angle) ? static_cast<float>(angle) : 125.0f;
+        rgb(sprite.get<Color>("lightColor"), e->lightColor);
+        e->shadowSide = unit(sprite.get<double>("shadowSide"));
+        e->rimLight = unit(sprite.get<double>("rimLight"));
+        e->underLight = unit(sprite.get<double>("underLight"));
+        rgb(sprite.get<Color>("underColor"), e->underColor);
 
         const std::string picture = sprite.get<std::string>("shape");
         const auto& options = Registry::builtin().findModule("sprite")->find("shape")->options;
