@@ -753,6 +753,48 @@ int main(int argc, char* argv[]) {
                                 auto* layerMenu = window->findChild<QObject*>(QStringLiteral("layerMenu"));
                                 if (row && row->isVisible() && layerMenu) {
                                     const QPoint at = row->mapToScene(QPointF(row->width() * 0.6, row->height() / 2)).toPoint();
+                                    // What is under the finger, topmost first, and any
+                                    // popup open over the window: for when a hold fails.
+                                    std::function<QQuickItem*(QQuickItem*)> topAt = [&](QQuickItem* item) -> QQuickItem* {
+                                        QList<QQuickItem*> kids = item->childItems();
+                                        std::stable_sort(kids.begin(), kids.end(),
+                                                         [](QQuickItem* a, QQuickItem* b) { return a->z() < b->z(); });
+                                        for (auto it = kids.rbegin(); it != kids.rend(); ++it) {
+                                            QQuickItem* kid = *it;
+                                            if (!kid->isVisible() || kid->opacity() <= 0.0) {
+                                                continue;
+                                            }
+                                            const QPointF local = kid->mapFromScene(QPointF(at));
+                                            if (!kid->clip() || kid->contains(local)) {
+                                                if (QQuickItem* hit = topAt(kid)) {
+                                                    return hit;
+                                                }
+                                            }
+                                            if (kid->contains(local) &&
+                                                (kid->acceptedMouseButtons() != Qt::NoButton || kid->acceptTouchEvents())) {
+                                                return kid;
+                                            }
+                                        }
+                                        return nullptr;
+                                    };
+                                    QQuickItem* top = topAt(window->contentItem()->parentItem() ? window->contentItem()->parentItem()
+                                                                                                 : window->contentItem());
+                                    QStringList chain;
+                                    for (QQuickItem* i = top; i && chain.size() < 6; i = i->parentItem()) {
+                                        chain << QString::fromLatin1(i->metaObject()->className()) +
+                                                     (i->objectName().isEmpty() ? QString() : QStringLiteral("#") + i->objectName());
+                                    }
+                                    QStringList popups;
+                                    for (QObject* o : window->findChildren<QObject*>()) {
+                                        if (o->inherits("QQuickPopup") && o->property("visible").toBool()) {
+                                            popups << QString::fromLatin1(o->metaObject()->className()) + QStringLiteral("#") +
+                                                          o->objectName();
+                                        }
+                                    }
+                                    touchOut << "touch: at " << at.x() << "," << at.y() << " the finger meets "
+                                             << (chain.isEmpty() ? QStringLiteral("nothing") : chain.join(QStringLiteral(" < ")))
+                                             << "; popups open: "
+                                             << (popups.isEmpty() ? QStringLiteral("none") : popups.join(QStringLiteral(", "))) << "\n";
                                     QTest::touchEvent(window, finger).press(0, at);
                                     // Held until the menu opens (a slow machine's
                                     // hold timer can be late), at most three seconds.
