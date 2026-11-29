@@ -761,6 +761,20 @@ int main(int argc, char* argv[]) {
                                 }
                                 touchOut << "touch: " << rows.size() << " layer rows found\n";
                                 auto* layerMenu = window->findChild<QObject*>(QStringLiteral("layerMenu"));
+                                // The left column scrolls: bring the row into view,
+                                // as a finger would, when a short window hides it.
+                                auto* leftScroll = window->findChild<QQuickItem*>(QStringLiteral("leftScroll"));
+                                if (row && leftScroll) {
+                                    const QPointF middle = leftScroll->mapFromItem(row, QPointF(0, row->height() / 2));
+                                    if (middle.y() > leftScroll->height() - 8 || middle.y() < 8) {
+                                        const double most = std::max(0.0, leftScroll->property("contentHeight").toDouble() -
+                                                                              leftScroll->height());
+                                        const double y = leftScroll->property("contentY").toDouble() + middle.y() -
+                                                         leftScroll->height() / 2;
+                                        leftScroll->setProperty("contentY", std::clamp(y, 0.0, most));
+                                        QTest::qWait(100);
+                                    }
+                                }
                                 if (row && row->isVisible() && layerMenu) {
                                     const QPoint at = row->mapToScene(QPointF(row->width() * 0.6, row->height() / 2)).toPoint();
                                     // What is under the finger, topmost first, and any

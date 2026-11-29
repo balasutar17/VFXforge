@@ -467,6 +467,7 @@ ApplicationWindow {
                 // layer sections together are taller than the window.
                 Flickable {
                     id: leftScroll
+                    objectName: "leftScroll"
                     anchors.fill: parent
                     clip: true
                     contentWidth: width
