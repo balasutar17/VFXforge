@@ -2454,6 +2454,7 @@ bool AppController::usePicturePath(const QString& path) {
         return false;
     }
     linkPicture(path, layer);
+    changed(Values);  // the Shape panel shows what the layer now follows
     if (!notes.isEmpty()) {
         say(notes.join(QLatin1Char(' ')));
     }

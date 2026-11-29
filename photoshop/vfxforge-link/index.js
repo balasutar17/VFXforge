@@ -135,10 +135,17 @@ async function run(name, work) {
   busy(true);
   try {
     let said = "";
+    // Everything that changes Photoshop, switching documents included, has
+    // to happen inside executeAsModal.
     await core.executeAsModal(async () => {
-      said = await work(doc, folder);
+      try {
+        said = await work(doc, folder);
+      } finally {
+        if (app.activeDocument !== doc) {
+          app.activeDocument = doc;
+        }
+      }
     }, { commandName: name });
-    app.activeDocument = doc;
     say(said);
   } catch (e) {
     say(`Couldn't send: ${e.message || e}`, true);

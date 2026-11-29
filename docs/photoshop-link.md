@@ -59,3 +59,8 @@ the files VFX Forge writes. The app's self-test, run on Mac, Windows and Linux
 for every build, loads a .psd, saves a new version over it the way Photoshop
 does, and checks the layer follows; it also drops a sheet into the link folder
 and checks it lands on the layer with its grid.
+
+Tried by hand in Photoshop 2026 on a Mac: Paint in Photoshop then Cmd+S
+updated the layer; the panel installed from the .ccx through Creative Cloud,
+and Send the selected layer and Send frames as a sprite sheet (4 frames, a
+2 × 2 sheet with its grid set) landed on the selected layer.
