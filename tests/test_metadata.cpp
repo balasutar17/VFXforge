@@ -33,13 +33,13 @@ const PropertyDesc& prop(const char* module, const char* key) {
 
 }  // namespace
 
-TEST_CASE("The six module types the architecture names, plus sound") {
+TEST_CASE("The six module types the architecture names, plus sound and camera impact") {
     std::set<std::string> types;
     for (const auto& m : Registry::builtin().modules()) {
         types.insert(m.type);
     }
     CHECK(types == std::set<std::string>{"emission", "shape", "initial", "motion", "overLife",
-                                         "sprite", "sound"});
+                                         "sprite", "sound", "impact"});
     CHECK(Registry::builtin().findModule("turbulence") == nullptr);
 }
 
