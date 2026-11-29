@@ -740,9 +740,19 @@ int main(int argc, char* argv[]) {
                                 QQuickItem* row = nullptr;
                                 // A layer that isn't the active one: the active
                                 // one shows a name box over its row.
+                                // Only a row the list shows: one scrolled past its
+                                // bottom is still "visible" but under other things.
+                                auto* layerList = window->findChild<QQuickItem*>(QStringLiteral("layerList"));
+                                const auto onScreen = [&](QQuickItem* item) {
+                                    if (!layerList) {
+                                        return true;
+                                    }
+                                    const QPointF middle = layerList->mapFromItem(item, QPointF(item->width() * 0.6, item->height() / 2));
+                                    return middle.y() > 0 && middle.y() < layerList->height();
+                                };
                                 for (QQuickItem* item : rows) {
                                     const bool active = item->parentItem() && item->parentItem()->property("active").toBool();
-                                    if (item->isVisible() && item->width() > 0 && (!active || !row)) {
+                                    if (item->isVisible() && item->width() > 0 && onScreen(item) && (!active || !row)) {
                                         row = item;
                                         if (!active) {
                                             break;
