@@ -535,10 +535,13 @@ int main(int argc, char* argv[]) {
                             {
                                 QTextStream impactOut(&selfTest.report);
                                 controller.openPreset(QStringLiteral("toon-explosion"));
+                                // Paused, so the app's own frame timer can't carry the
+                                // clock past the two-frame flash while events run.
+                                controller.pause();
                                 controller.seek(0.01);
                                 controller.tick(0.0);
-                                QCoreApplication::processEvents();
                                 const QVariantMap hit = controller.cameraKick();
+                                QCoreApplication::processEvents();
                                 auto* behind = window->findChild<QQuickItem*>(QStringLiteral("flashBehind"));
                                 const bool flashing = hit.value(QStringLiteral("flash")).toDouble() > 0.5 && behind &&
                                                       behind->isVisible();

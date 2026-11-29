@@ -194,3 +194,20 @@ TEST_CASE("the library's big hits shake the camera", "[impact][presets]") {
     const IdSource newId = [&ids]() { return ids.next(); };
     CHECK_FALSE(hasImpact(makePreset("soft-glow", newId).value()));
 }
+
+TEST_CASE("toon explosion flashes behind at its first frame", "[impact][presets][selftest]") {
+    IdGenerator ids(5);
+    const IdSource newId = [&ids]() { return ids.next(); };
+    const Effect effect = makePreset("toon-explosion", newId).value();
+    const auto events = impactEvents(effect);
+    REQUIRE(!events.empty());
+    for (double t : {0.0, 0.01, 0.03, 0.05, 0.08}) {
+        const CameraKick k = cameraKickAt(effect, events, t);
+        INFO("t " << t << " event " << events[0].time << " flash " << k.flash.a << " behind " << k.flashBehind);
+        CHECK(true);
+        if (t == 0.01) {
+            CHECK(k.flash.a > 0.5f);
+            CHECK(k.flashBehind);
+        }
+    }
+}

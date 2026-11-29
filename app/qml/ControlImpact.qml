@@ -167,8 +167,10 @@ Item {
                             height: theme.controlHeight
                             radius: 5
                             color: modelData
-                            border.width: Qt.colorEqual(root.impact.flashColor, modelData) ? 2 : 1
-                            border.color: Qt.colorEqual(root.impact.flashColor, modelData) ? theme.accent : theme.line
+                            readonly property bool chosen: root.impact.flashColor !== undefined &&
+                                                           Qt.colorEqual(root.impact.flashColor, modelData)
+                            border.width: chosen ? 2 : 1
+                            border.color: chosen ? theme.accent : theme.line
                             MouseArea {
                                 anchors.fill: parent
                                 onClicked: app.setImpactColor(parent.modelData)
