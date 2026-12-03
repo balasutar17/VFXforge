@@ -654,7 +654,7 @@ int main(int argc, char* argv[]) {
                                 selfTestStep(QStringLiteral("effect lights"));
                                 controller.openPreset(QStringLiteral("fire-blast"));
                                 controller.pause();
-                                controller.seek(0.06);
+                                controller.seek(0.12);  // just after the two-frame impact flash
                                 controller.tick(0.0);
                                 QTest::qWait(200);
                                 const QVariantList lights = controller.effectLights();

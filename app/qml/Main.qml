@@ -1165,7 +1165,7 @@ ApplicationWindow {
                             anchors.fill: parent
                             area: lightPool
                             view: viewport
-                            pool: 0.12
+                            pool: 0.07
                             visible: app.effectLights.length > 0 && !app.hasBackdrop && app.previewMode !== "target"
                         }
 
