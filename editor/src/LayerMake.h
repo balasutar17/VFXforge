@@ -328,6 +328,24 @@ public:
         return *this;
     }
 
+    // An Effect Light (see vfx/editor/Lights.h): a point light at the
+    // emitter, flashing when the layer starts ("start"), at each burst
+    // ("bursts"), or steady while it lasts ("steady").
+    Make& light(const char* play, unsigned rgb, double intensity, double radius, double fade = 0.4,
+                double flicker = 0.15, double height = 0.5, double delay = 0.0) {
+        Module m = makeModule(*Registry::builtin().findModule("light"), newId_());
+        *m.find("play") = std::string(play);
+        *m.find("lightColor") = hex(rgb, 1.0);
+        *m.find("intensity") = intensity;
+        *m.find("radius") = radius;
+        *m.find("fade") = fade;
+        *m.find("flicker") = flicker;
+        *m.find("height") = height;
+        *m.find("delay") = delay;
+        layer_.modules.push_back(std::move(m));
+        return *this;
+    }
+
     // Drawn as distortion: bends what is behind it, as heat haze (shimmer)
     // or a lens (bending at the shapes' edges), this strongly.
     Make& distort(double strength, bool lens = false) {

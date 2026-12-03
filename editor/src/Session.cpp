@@ -228,6 +228,43 @@ Status Session::setKeys(Id layerId, std::string_view channel, std::vector<Keyfra
         std::make_unique<SetTrackCommand>(layerId, std::string(channel), std::move(keys), std::move(label)));
 }
 
+Status Session::addModuleOfType(Id layerId, std::string_view type, std::string label) {
+    const Layer* layer = findLayer(effect(), layerId);
+    if (!layer) {
+        return makeError("That layer no longer exists.");
+    }
+    const ModuleTypeDesc* desc = Registry::builtin().findModule(type);
+    if (!desc) {
+        return makeError("There is no module of that kind.");
+    }
+    for (const Module& m : layer->modules) {
+        if (m.type == type) {
+            return {};
+        }
+    }
+    Module module = makeModule(*desc, state_->document.newId());
+    std::vector<CommandPtr> steps;
+    steps.push_back(std::make_unique<AddModuleCommand>(layerId, std::move(module)));
+    return state_->commands.push(std::make_unique<CompositeCommand>(std::move(label), std::move(steps)));
+}
+
+Status Session::clearModuleOfType(Id layerId, std::string_view type, std::string label) {
+    const Layer* layer = findLayer(effect(), layerId);
+    if (!layer) {
+        return makeError("That layer no longer exists.");
+    }
+    std::vector<CommandPtr> steps;
+    for (const Module& m : layer->modules) {
+        if (m.type == type) {
+            steps.push_back(std::make_unique<RemoveModuleCommand>(layerId, m.id));
+        }
+    }
+    if (steps.empty()) {
+        return {};
+    }
+    return state_->commands.push(std::make_unique<CompositeCommand>(std::move(label), std::move(steps)));
+}
+
 Status Session::addImpact(Id layerId) {
     const Layer* layer = findLayer(effect(), layerId);
     if (!layer) {

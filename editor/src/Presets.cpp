@@ -3815,6 +3815,71 @@ void addLibraryImpact(Effect& effect, std::string_view id, const IdSource& newId
     }
 }
 
+// Effect lights (see Lights.h): the light the library's fiery and magical
+// effects cast on what is around them. A flash comes at the layer's bursts
+// when it has any, at its start when not; steady light lasts the layer's
+// life. An empty layer name is the effect's first layer.
+struct LibraryLight {
+    const char* preset;
+    const char* layer;
+    bool steady;
+    unsigned rgb;
+    double intensity, radius, fade, flicker;
+};
+
+const LibraryLight kLibraryLights[] = {
+    {"toon-explosion", "Flash", false, 0xffb050, 3.0, 4.5, 0.45, 0.0},
+    {"fire-blast", "Flash", false, 0xff9a40, 3.5, 5.0, 0.5, 0.1},
+    {"explosion-3d", "Flash", false, 0xffa050, 4.0, 7.0, 0.7, 0.15},
+    {"meteor-strike-3d", "Impact flash", false, 0xffa860, 4.0, 8.0, 0.8, 0.15},
+    {"lightning-strike", "Glow", false, 0xbfd4ff, 4.0, 6.0, 0.25, 0.6},
+    {"lightning-strike-3d", "Sky flash", false, 0xbfd4ff, 4.0, 8.0, 0.25, 0.6},
+    {"area-blast", "Flash", false, 0xfff0c0, 2.5, 4.0, 0.4, 0.0},
+    {"wind-up-blast", "Flash", false, 0xffffff, 2.5, 4.0, 0.4, 0.0},
+    {"hit-impact", "Flash", false, 0xffffff, 2.0, 3.0, 0.2, 0.0},
+    {"muzzle-flash", "", false, 0xffc070, 3.0, 3.0, 0.08, 0.0},
+    {"gunfire-3d", "", false, 0xffc070, 3.0, 4.0, 0.08, 0.0},
+    {"campfire", "", true, 0xff8a30, 2.0, 4.0, 0.4, 0.5},
+    {"campfire-3d", "", true, 0xff8a30, 2.0, 5.0, 0.4, 0.5},
+    {"fireball-3d", "", true, 0xff8a30, 2.0, 4.0, 0.3, 0.3},
+    {"magic-orb", "", true, 0xb070ff, 1.5, 3.0, 0.3, 0.1},
+    {"electric-orb", "", true, 0x80c8ff, 1.5, 3.0, 0.3, 0.6},
+    {"sun-orb", "", true, 0xffd070, 2.0, 5.0, 0.4, 0.1},
+    {"vortex-portal", "", true, 0x9060ff, 1.5, 4.0, 0.4, 0.1},
+    {"holy-light-3d", "", true, 0xfff0c0, 2.0, 5.0, 0.5, 0.05},
+    {"lit-smoke-plume", "Fire", true, 0xff8a30, 2.0, 3.5, 0.4, 0.5},
+    {"fly-by-comet", "Head", true, 0xffd090, 2.0, 3.0, 0.2, 0.1},
+    {"charge-up", "Core", true, 0x9fe0ff, 2.0, 3.0, 0.2, 0.2},
+};
+
+void addLibraryLight(Effect& effect, std::string_view id, const IdSource& newId) {
+    for (const LibraryLight& light : kLibraryLights) {
+        if (id != light.preset || effect.layers.empty()) {
+            continue;
+        }
+        Layer* layer = &effect.layers.front();
+        for (Layer& l : effect.layers) {
+            if (*light.layer && l.name == light.layer) {
+                layer = &l;
+            }
+        }
+        bool bursts = false;
+        for (const Module& m : layer->modules) {
+            if (const auto* list = m.type == "emission" ? std::get_if<BurstList>(m.find("bursts")) : nullptr) {
+                bursts = !list->items.empty();
+            }
+        }
+        Module m = makeModule(*Registry::builtin().findModule("light"), newId());
+        *m.find("play") = std::string(light.steady ? "steady" : (bursts ? "bursts" : "start"));
+        *m.find("lightColor") = hex(light.rgb, 1.0);
+        *m.find("intensity") = light.intensity;
+        *m.find("radius") = light.radius;
+        *m.find("fade") = light.fade;
+        *m.find("flicker") = light.flicker;
+        layer->modules.push_back(std::move(m));
+    }
+}
+
 // Lit smoke (see Lighting.h): the library's smoke and dust, drawn with the
 // Smoke or Puff shape and laid on normally, is lit as if it had volume, from
 // above and to the left. Where the effect has fire (a warm layer that glows),
@@ -3882,6 +3947,7 @@ Result<Effect> makePreset(std::string_view id, const IdSource& newId) {
             Result<Effect> made = entry.build(newId);
             if (made) {
                 addLibraryImpact(made.value(), id, newId);
+                addLibraryLight(made.value(), id, newId);
                 lightLibrarySmoke(made.value(), entry.info);
             }
             return made;

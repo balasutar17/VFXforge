@@ -647,6 +647,29 @@ int main(int argc, char* argv[]) {
                                 controller.play();
                                 controller.openPreset(QStringLiteral("ground-mist"));
                             }
+                            // Effect lights: Fire Blast flashes, and with no backdrop
+                            // its light falls on the background.
+                            {
+                                QTextStream lightOut(&selfTest.report);
+                                selfTestStep(QStringLiteral("effect lights"));
+                                controller.openPreset(QStringLiteral("fire-blast"));
+                                controller.pause();
+                                controller.seek(0.06);
+                                controller.tick(0.0);
+                                QTest::qWait(200);
+                                const QVariantList lights = controller.effectLights();
+                                auto* pool = window->findChild<QQuickItem*>(QStringLiteral("lightPool"));
+                                const bool shown = pool && pool->isVisible();
+                                capture(window, selfTest, QStringLiteral("-lights"), QStringLiteral("effect lights"));
+                                lightOut << "effect lights: " << lights.size() << " now, on the background "
+                                         << (shown ? "yes" : "NO") << "\n";
+                                if (lights.isEmpty() || !shown) {
+                                    lightOut << "FAIL: Fire Blast's light did not show\n";
+                                    selfTest.result = 1;
+                                }
+                                controller.play();
+                                controller.openPreset(QStringLiteral("ground-mist"));
+                            }
                             // Lit smoke: the plume drawn by the graphics card with
                             // its light (the shaders' lighting sums compile and run).
                             {

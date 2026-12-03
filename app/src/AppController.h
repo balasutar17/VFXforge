@@ -23,6 +23,7 @@
 
 #include "AudioPlayer.h"
 #include "vfx/editor/Impact.h"
+#include "vfx/editor/Lights.h"
 #include "vfx/editor/Model.h"
 #include "vfx/editor/Session.h"
 
@@ -92,6 +93,11 @@ class AppController : public QObject {
     // The camera impacts at this moment: x, y (units), roll (degrees),
     // flash (0 to 1), flashColor, flashBehind.
     Q_PROPERTY(QVariantMap cameraKick READ cameraKick NOTIFY cameraKickChanged)
+    // The effect's lights at this moment (see vfx/editor/Lights.h): each has
+    // x, y, z (units), radius (units), and r, g, b, the light as the screen
+    // shows it times its strength.
+    Q_PROPERTY(QVariantList effectLights READ effectLights NOTIFY effectLightsChanged)
+    Q_PROPERTY(bool hasEffectLights READ hasEffectLights NOTIFY documentChanged)
     // The selected layer's animated settings (see vfx/Keyframes.h): one
     // entry per channel it can animate, with its keys and curve handles.
     Q_PROPERTY(QVariantList keyTracks READ keyTracks NOTIFY keysChanged)
@@ -482,6 +488,14 @@ public:
     Q_INVOKABLE void clearKeys(const QString& channel);
     // The playhead to the key before or after it (direction -1 or 1) on a channel.
     Q_INVOKABLE void jumpToKey(const QString& channel, int direction);
+    // The selected layer's Effect Light.
+    Q_INVOKABLE void addLight();
+    Q_INVOKABLE void clearLight();
+    Q_INVOKABLE void setLightNumber(const QString& key, double value);
+    Q_INVOKABLE void setLightChoice(const QString& key, const QString& value);
+    Q_INVOKABLE void setLightColor(const QColor& color);
+    QVariantList effectLights() const { return lightsNow_; }
+    bool hasEffectLights() const;
     Q_INVOKABLE void addImpact();
     Q_INVOKABLE void clearImpact();
     Q_INVOKABLE void setImpactNumber(const QString& key, double value);
@@ -546,6 +560,7 @@ signals:
     void playbackChanged();
     void frameChanged();
     void cameraKickChanged();
+    void effectLightsChanged();
     void keysChanged();
     void messageChanged();
     // The picture needs drawing again.
@@ -614,6 +629,11 @@ private:
     QVariantMap impactInfo() const;
     vfx::Id impactModuleId() const;
     void updateCameraKick();
+    void updateLights();
+    QVariantMap lightInfo() const;
+    vfx::Id lightModuleId() const;
+    std::vector<vfx::editor::LightSource> lightSources_;
+    QVariantList lightsNow_;
     std::vector<vfx::editor::ImpactEvent> impactEvents_;
     bool impactsStale_ = true;
     vfx::editor::CameraKick kick_;

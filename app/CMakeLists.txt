@@ -69,6 +69,8 @@ qt_add_resources(vfxforge "vfxforge_qml"
         qml/ExportPanel.qml
         qml/ControlSound.qml
         qml/ControlImpact.qml
+        qml/ControlLight.qml
+        qml/LitEffect.qml
         qml/KeyframePanel.qml
         qml/ReferenceWorkspace.qml
         qml/ShaderWorkspace.qml
@@ -97,6 +99,8 @@ qt_add_shaders(vfxforge "vfxforge_shaders"
         shaders/distort.frag
         shaders/tonemap.frag
         shaders/hotlight.frag
+        shaders/lit.frag
+        shaders/pool.frag
 )
 
 if(IOS)

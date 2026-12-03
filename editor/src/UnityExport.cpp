@@ -1,5 +1,6 @@
 #include "vfx/editor/UnityExport.h"
 #include "vfx/editor/Impact.h"
+#include "vfx/editor/Lights.h"
 
 #include <algorithm>
 #include <cmath>
@@ -949,6 +950,33 @@ J layerJson(const Effect& effect, const Layer& layer, int order,
         }
         out["keyframes"] = std::move(tracks);
         out["layerStart"] = round6(e.start);
+    }
+
+    // Effect light: a point light the VFXForgeLight component plays, with the
+    // same sums as VFX Forge (vfx/editor/Lights.h). Times are seconds of the
+    // pass; the colour is linear light; height is toward the camera, which
+    // in Unity is -Z.
+    for (const LightSource& s : lightSources(effect)) {
+        if (s.layer != layer.id) {
+            continue;
+        }
+        J light = J::object();
+        light["steady"] = s.steady;
+        J flashes = J::array();
+        for (const double t : s.flashes) {
+            flashes.push_back(round6(t));
+        }
+        light["flashes"] = std::move(flashes);
+        light["on"] = round6(s.on);
+        light["off"] = round6(s.off);
+        light["color"] = J::array({round6(s.color.r), round6(s.color.g), round6(s.color.b)});
+        light["intensity"] = round6(s.intensity);
+        light["radius"] = round6(s.radius);
+        light["fade"] = round6(s.fade);
+        light["flicker"] = round6(s.flicker);
+        light["height"] = round6(s.height);
+        light["phase"] = J::array({round6(s.phase[0]), round6(s.phase[1]), round6(s.phase[2])});
+        out["light"] = std::move(light);
     }
 
     // ---- over life

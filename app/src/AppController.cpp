@@ -857,6 +857,22 @@ void AppController::rebuildControls() {
         impact.insert(QStringLiteral("control"), -1);
         impact.insert(QStringLiteral("section"), advanced_ ? QStringLiteral("Camera Impact") : QString());
         list.push_back(impact);
+        // And the light it casts on what is around it.
+        if (advanced_) {
+            QVariantMap header;
+            header.insert(QStringLiteral("kind"), QStringLiteral("section"));
+            header.insert(QStringLiteral("label"), QStringLiteral("Effect Light"));
+            header.insert(QStringLiteral("section"), QStringLiteral("Effect Light"));
+            header.insert(QStringLiteral("control"), -1);
+            list.push_back(header);
+        }
+        QVariantMap light;
+        light.insert(QStringLiteral("kind"), QStringLiteral("light"));
+        light.insert(QStringLiteral("label"), QStringLiteral("Effect Light"));
+        light.insert(QStringLiteral("light"), lightInfo());
+        light.insert(QStringLiteral("control"), -1);
+        light.insert(QStringLiteral("section"), advanced_ ? QStringLiteral("Effect Light") : QString());
+        list.push_back(light);
     }
     controls_ = std::move(list);
 }
@@ -2238,6 +2254,90 @@ void AppController::setSoundChoice(const QString& key, const QString& value) {
     const vfx::Id module = soundModuleId();
     if (module.valid() &&
         report(session_.set(vfx::Path::property(selectedLayerId(), module, utf8(key)), vfx::Value(utf8(value))))) {
+        changed(Values);
+    }
+}
+
+// -------------------------------------------------------- effect light
+
+vfx::Id AppController::lightModuleId() const {
+    if (const vfx::Layer* layer = vfx::findLayer(session_.effect(), selectedLayerId())) {
+        for (const vfx::Module& m : layer->modules) {
+            if (m.type == "light") {
+                return m.id;
+            }
+        }
+    }
+    return {};
+}
+
+QVariantMap AppController::lightInfo() const {
+    QVariantMap info;
+    info.insert(QStringLiteral("has"), false);
+    const vfx::Layer* layer = vfx::findLayer(session_.effect(), selectedLayerId());
+    const vfx::Module* m = layer ? vfx::findModule(*layer, lightModuleId()) : nullptr;
+    if (!m) {
+        return info;
+    }
+    info.insert(QStringLiteral("has"), true);
+    for (const char* key : {"delay", "intensity", "radius", "fade", "flicker", "height"}) {
+        const vfx::Value* v = m->find(key);
+        const auto* d = v ? std::get_if<double>(v) : nullptr;
+        info.insert(QString::fromLatin1(key), d ? *d : 0.0);
+    }
+    const vfx::Value* p = m->find("play");
+    const auto* play = p ? std::get_if<std::string>(p) : nullptr;
+    info.insert(QStringLiteral("play"), play ? text(*play) : QStringLiteral("start"));
+    const vfx::Value* c = m->find("lightColor");
+    const auto* color = c ? std::get_if<vfx::Color>(c) : nullptr;
+    info.insert(QStringLiteral("lightColor"),
+                color ? QColor::fromRgbF(static_cast<float>(std::clamp(vfx::editor::linearToSrgb(color->r), 0.0, 1.0)),
+                                         static_cast<float>(std::clamp(vfx::editor::linearToSrgb(color->g), 0.0, 1.0)),
+                                         static_cast<float>(std::clamp(vfx::editor::linearToSrgb(color->b), 0.0, 1.0)))
+                      : QColor(255, 180, 90));
+    return info;
+}
+
+void AppController::addLight() {
+    if (report(session_.addModuleOfType(selectedLayerId(), "light", "Add Effect Light"))) {
+        changed(Structure);
+        say(QStringLiteral("This layer now lights what is around it: a backdrop, a target, or the background."));
+    }
+}
+
+void AppController::clearLight() {
+    if (report(session_.clearModuleOfType(selectedLayerId(), "light", "Remove Effect Light"))) {
+        changed(Structure);
+    }
+}
+
+void AppController::setLightNumber(const QString& key, double value) {
+    const vfx::Id module = lightModuleId();
+    const vfx::ModuleTypeDesc* desc = vfx::Registry::builtin().findModule("light");
+    const vfx::PropertyDesc* p = desc ? desc->find(utf8(key)) : nullptr;
+    if (!module.valid() || !p || !std::isfinite(value)) {
+        return;
+    }
+    if (report(session_.set(vfx::Path::property(selectedLayerId(), module, utf8(key)), vfx::Value(clampTo(*p, value))))) {
+        changed(Values);
+    }
+}
+
+void AppController::setLightChoice(const QString& key, const QString& value) {
+    const vfx::Id module = lightModuleId();
+    if (module.valid() &&
+        report(session_.set(vfx::Path::property(selectedLayerId(), module, utf8(key)), vfx::Value(utf8(value))))) {
+        changed(Values);
+    }
+}
+
+void AppController::setLightColor(const QColor& color) {
+    const vfx::Id module = lightModuleId();
+    if (module.valid() &&
+        report(session_.set(vfx::Path::property(selectedLayerId(), module, "lightColor"),
+                            vfx::Value(vfx::Color{vfx::editor::srgbToLinear(color.redF()),
+                                                  vfx::editor::srgbToLinear(color.greenF()),
+                                                  vfx::editor::srgbToLinear(color.blueF()), 1.0})))) {
         changed(Values);
     }
 }
@@ -4272,6 +4372,36 @@ QVariantMap AppController::cameraKick() const {
     return m;
 }
 
+void AppController::updateLights() {
+    if (impactsStale_ || lightSources_.empty() != !vfx::editor::hasLights(session_.effect())) {
+        lightSources_ = vfx::editor::lightSources(session_.effect());
+    }
+    QVariantList now;
+    for (const vfx::editor::LightNow& l :
+         vfx::editor::lightsAt(session_.effect(), lightSources_, session_.clock().displayTime())) {
+        QVariantMap m;
+        m.insert(QStringLiteral("x"), static_cast<double>(l.x));
+        m.insert(QStringLiteral("y"), static_cast<double>(l.y));
+        m.insert(QStringLiteral("z"), static_cast<double>(l.z));
+        m.insert(QStringLiteral("radius"), static_cast<double>(l.radius));
+        // The light's colour as the screen shows it, times how strong it is now.
+        const double k = std::max(static_cast<double>(l.strength), 1e-6);
+        const auto shown = [&](float channel) {
+            return std::clamp(vfx::editor::linearToSrgb(std::clamp(channel / k, 0.0, 1.0)), 0.0, 1.0) * k;
+        };
+        m.insert(QStringLiteral("r"), shown(l.r));
+        m.insert(QStringLiteral("g"), shown(l.g));
+        m.insert(QStringLiteral("b"), shown(l.b));
+        now.push_back(m);
+    }
+    if (now != lightsNow_) {
+        lightsNow_ = std::move(now);
+        emit effectLightsChanged();
+    }
+}
+
+bool AppController::hasEffectLights() const { return vfx::editor::hasLights(session_.effect()); }
+
 void AppController::tick(double seconds) {
     if (!std::isfinite(seconds) || seconds < 0.0) {
         seconds = 0.0;
@@ -4316,6 +4446,7 @@ void AppController::tick(double seconds) {
         }
     }
 
+    updateLights();
     updateCameraKick();
     const double time = session_.clock().displayTime();
     const int frame = static_cast<int>(session_.clock().displayFrame());

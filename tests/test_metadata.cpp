@@ -39,7 +39,7 @@ TEST_CASE("The six module types the architecture names, plus sound and camera im
         types.insert(m.type);
     }
     CHECK(types == std::set<std::string>{"emission", "shape", "initial", "motion", "overLife",
-                                         "sprite", "sound", "impact"});
+                                         "sprite", "sound", "impact", "light"});
     CHECK(Registry::builtin().findModule("turbulence") == nullptr);
 }
 

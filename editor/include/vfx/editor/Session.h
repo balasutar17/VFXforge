@@ -203,6 +203,10 @@ public:
     // Replaces the keyframes of one animated setting of a layer; no keys
     // stops it being animated (see vfx/Keyframes.h).
     Status setKeys(Id layer, std::string_view channel, std::vector<Keyframe> keys, std::string label = {});
+    // Adds a module of this type to a layer, if it has none (an Effect Light,
+    // say), or takes every one of that type off it.
+    Status addModuleOfType(Id layer, std::string_view type, std::string label);
+    Status clearModuleOfType(Id layer, std::string_view type, std::string label);
     Status addImpact(Id layer);
     Status clearImpact(Id layer);
 

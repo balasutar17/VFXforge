@@ -607,6 +607,37 @@ Registry::Registry() {
                   "an anime impact frame) or over everything."),
     }));
 
+    // Light the effect casts on what is around it: an explosion flashes the
+    // ground and walls orange, a fire flickers on them. A point light at the
+    // emitter, following it as it moves.
+    modules_.push_back(module("light", "Effect Light", Stage::Camera, {
+        P("play", "Play", ValueKind::Enum, text("start"))
+            .options({"start", "bursts", "steady"})
+            .help("A flash when the layer starts, a flash at every burst, or steady light for as long "
+                  "as the layer lasts (a fire, a glowing orb)."),
+        P("delay", "Delay", ValueKind::Float, num(0.0))
+            .unit("seconds").range(-10, 10).ui(-0.5, 1)
+            .help("When the light comes, from the moment it is played for."),
+        P("lightColor", "Color", ValueKind::Color, Color{1.0, 0.45, 0.12, 1.0})
+            .help("The colour of the light."),
+        P("intensity", "Intensity", ValueKind::Float, num(2.0))
+            .range(0, 20).ui(0, 8)
+            .help("How bright the light is at its strongest."),
+        P("radius", "Radius", ValueKind::Float, num(4.0))
+            .unit("units").range(0.05, 1000).ui(0.5, 20)
+            .help("How far the light reaches: nothing is lit beyond it."),
+        P("fade", "Fade", ValueKind::Float, num(0.4))
+            .unit("seconds").range(0.01, 30).ui(0.05, 2)
+            .help("How long a flash takes to fade away, or a steady light once the layer ends."),
+        P("flicker", "Flicker", ValueKind::Float, num(0.15))
+            .range(0, 1).ui(0, 1)
+            .help("How much the light flickers, as fire does. 0 for an even light."),
+        P("height", "Height", ValueKind::Float, num(0.5))
+            .unit("units").range(-100, 100).ui(-2, 4)
+            .help("How far in front of the emitter the light sits, toward the camera: it lights "
+                  "surfaces around the effect rather than from inside them."),
+    }));
+
     effect_ = module("effect", "Effect", Stage::Update, {
         P("name", "Name", ValueKind::Text, text("Untitled")),
         P("space", "Space", ValueKind::Enum, text("2d")).options({"2d", "3d"}),

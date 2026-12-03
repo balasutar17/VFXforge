@@ -1157,9 +1157,24 @@ ApplicationWindow {
                         }
 
                         // The backdrop: a picture to work against, behind everything.
+                        // With no backdrop, the effect's lights fall faintly on the background, so
+                        // you can see where they reach and how they flash.
+                        LitEffect {
+                            id: lightPool
+                            objectName: "lightPool"
+                            anchors.fill: parent
+                            area: lightPool
+                            viewport: viewport
+                            pool: 0.12
+                            visible: app.effectLights.length > 0 && !app.hasBackdrop && app.previewMode !== "target"
+                        }
+
                         Image {
                             id: backdropPicture
                             visible: app.hasBackdrop && viewport.unitScale > 0
+                            // Lit by the effect's lights (Effect Light), as a wall by a point light.
+                            layer.enabled: app.effectLights.length > 0
+                            layer.effect: LitEffect { area: backdropPicture; viewport: viewport }
                             source: app.backdropSource
                             asynchronous: true
                             smooth: true
@@ -1179,6 +1194,8 @@ ApplicationWindow {
                         Image {
                             id: targetPicture
                             objectName: "targetPicture"
+                            layer.enabled: app.effectLights.length > 0
+                            layer.effect: LitEffect { area: targetPicture; viewport: viewport }
                             property var middle: { app.targetX; app.targetY; viewport.unitScale; viewport.origin; viewport.width; viewport.height; return viewport.project(app.targetX, app.targetY, 0) }
                             visible: app.hasTarget && app.previewMode !== "effect" && middle.ok
                             source: app.targetSource
@@ -1880,6 +1897,7 @@ ApplicationWindow {
                                              : kind === "direction" ? "ControlDirection.qml"
                                              : kind === "sound" ? "ControlSound.qml"
                                              : kind === "impact" ? "ControlImpact.qml"
+                                             : kind === "light" ? "ControlLight.qml"
                                              : kind === "curve" ? "ControlCurve.qml"
                                              : kind === "gradient" ? "ControlGradient.qml"
                                              : kind === "bursts" ? "ControlBursts.qml"

@@ -19,7 +19,7 @@ using UnityEngine;
 
 namespace VFXForge.EditorTools
 {
-    [ScriptedImporter(14, "vfxforge")]
+    [ScriptedImporter(15, "vfxforge")]
     public class VFXForgeImporter : ScriptedImporter
     {
         public const string ShaderPath = "Assets/VFXForge/Shaders/VFXForgeParticle.shader";
@@ -272,6 +272,32 @@ namespace VFXForge.EditorTools
                         made.Add(track);
                     }
                     player.tracks = made.ToArray();
+                }
+                // Effect light: a point light at the emitter (VFXForgeLight).
+                var lightInfo = Obj(layer, "light");
+                if (lightInfo != null)
+                {
+                    var lamp = child.AddComponent<VFXForge.VFXForgeLight>();
+                    lamp.timer = topSystem;
+                    lamp.steady = Bool(lightInfo, "steady", false);
+                    var flashTimes = new List<float>();
+                    foreach (var t in List(lightInfo, "flashes") ?? new List<object>())
+                        flashTimes.Add(System.Convert.ToSingle(t, System.Globalization.CultureInfo.InvariantCulture));
+                    lamp.flashes = flashTimes.ToArray();
+                    lamp.on = (float)Num(lightInfo, "on", 0);
+                    lamp.off = (float)Num(lightInfo, "off", 0);
+                    var c = Floats(lightInfo, "color");
+                    // VFX Forge keeps light in linear colour; a Light's colour is set as shown.
+                    if (c.Length >= 3)
+                        lamp.color = new Color(c[0], c[1], c[2], 1f).gamma;
+                    lamp.intensity = (float)Num(lightInfo, "intensity", 2);
+                    lamp.radius = (float)Num(lightInfo, "radius", 4);
+                    lamp.fade = (float)Num(lightInfo, "fade", 0.4);
+                    lamp.flicker = (float)Num(lightInfo, "flicker", 0.15);
+                    lamp.height = (float)Num(lightInfo, "height", 0.5);
+                    var ph = Floats(lightInfo, "phase");
+                    if (ph.Length >= 3)
+                        lamp.phase = new Vector3(ph[0], ph[1], ph[2]);
                 }
                 child.SetActive(Bool(layer, "enabled", true));
             }
