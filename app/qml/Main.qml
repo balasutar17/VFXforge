@@ -1164,7 +1164,7 @@ ApplicationWindow {
                             objectName: "lightPool"
                             anchors.fill: parent
                             area: lightPool
-                            viewport: viewport
+                            view: viewport
                             pool: 0.12
                             visible: app.effectLights.length > 0 && !app.hasBackdrop && app.previewMode !== "target"
                         }
@@ -1174,7 +1174,7 @@ ApplicationWindow {
                             visible: app.hasBackdrop && viewport.unitScale > 0
                             // Lit by the effect's lights (Effect Light), as a wall by a point light.
                             layer.enabled: app.effectLights.length > 0
-                            layer.effect: LitEffect { area: backdropPicture; viewport: viewport }
+                            layer.effect: LitEffect { area: backdropPicture; view: viewport }
                             source: app.backdropSource
                             asynchronous: true
                             smooth: true
@@ -1195,7 +1195,7 @@ ApplicationWindow {
                             id: targetPicture
                             objectName: "targetPicture"
                             layer.enabled: app.effectLights.length > 0
-                            layer.effect: LitEffect { area: targetPicture; viewport: viewport }
+                            layer.effect: LitEffect { area: targetPicture; view: viewport }
                             property var middle: { app.targetX; app.targetY; viewport.unitScale; viewport.origin; viewport.width; viewport.height; return viewport.project(app.targetX, app.targetY, 0) }
                             visible: app.hasTarget && app.previewMode !== "effect" && middle.ok
                             source: app.targetSource
