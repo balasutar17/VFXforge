@@ -1226,12 +1226,51 @@ ApplicationWindow {
                             ]
                         }
 
+                        // HDR: the particles are drawn into a picture of half
+                        // floats, where stacked light can pass full brightness,
+                        // and shown through a tonemap that burns that light to
+                        // white (vfx/editor/Tonemap.h), as an HDR game does.
+                        ShaderEffectSource {
+                            id: hdrSource
+                            objectName: "hdrSource"
+                            sourceItem: viewport
+                            format: ShaderEffectSource.RGBA16F
+                            hideSource: true
+                            live: true
+                            visible: false
+                        }
+                        ShaderEffect {
+                            id: tonemapped
+                            objectName: "tonemapEffect"
+                            anchors.fill: parent
+                            visible: viewport.visible
+                            property variant source: hdrSource
+                            fragmentShader: "qrc:/shaders/tonemap.frag.qsb"
+                            transform: [
+                                Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                                Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
+                            ]
+                        }
+                        // The light past full, on its own, for the glow to spread wide.
+                        ShaderEffect {
+                            id: hotLight
+                            objectName: "hotLight"
+                            width: viewport.width
+                            height: viewport.height
+                            visible: false
+                            property variant source: hdrSource
+                            fragmentShader: "qrc:/shaders/hotlight.frag.qsb"
+                        }
+
                         Loader {
                             id: bloomLoader
                             anchors.fill: parent
                             active: bloomButton.checked && app.previewMode !== "target"
                             source: "BloomLayer.qml"
-                            onLoaded: item.source = viewport
+                            onLoaded: {
+                                item.source = tonemapped
+                                item.hot = hotLight
+                            }
                             transform: [
                                 Translate { x: viewportArea.kickX; y: viewportArea.kickY },
                                 Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }

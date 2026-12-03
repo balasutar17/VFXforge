@@ -41,6 +41,7 @@ struct PostFx {
     float bloom = 0.0f;      // 0 off; about 0.6 to 1.2 is a strong, premium glow
     float threshold = 0.45f; // brightness above which light starts to bleed
     float shoulder = 0.0f;   // 0 off; 1 full filmic roll-off of highlights
+    bool burn = true;        // light past full burns to white (see Tonemap.h); off clips each colour
 };
 PostFx& postFx();  // the finishing every drawPicture* call applies
 

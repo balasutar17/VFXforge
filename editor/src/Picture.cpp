@@ -9,6 +9,7 @@
 #include "vfx/editor/Blend.h"
 #include "vfx/editor/Image.h"
 #include "vfx/editor/Lighting.h"
+#include "vfx/editor/Tonemap.h"
 #include "vfx/editor/Model.h"
 #include "vfx/editor/ShapeLibrary.h"
 #include "vfx/editor/Shapes.h"
@@ -378,6 +379,12 @@ Picture render(const SpriteMesh& mesh, int width, int height, ScreenColor backgr
         if (fx.shoulder > 0.0f) {
             for (std::size_t i = 0; i < pixels; ++i)
                 for (std::size_t k = 0; k < 3; ++k) canvas[i * 4u + k] = shoulder(canvas[i * 4u + k], fx.shoulder);
+        }
+    }
+    // Light past full burns to white, as in the preview and an HDR game (see Tonemap.h).
+    if (postFx().burn) {
+        for (std::size_t i = 0; i < pixels; ++i) {
+            burnToWhite(canvas[i * 4u], canvas[i * 4u + 1], canvas[i * 4u + 2]);
         }
     }
     for (std::size_t i = 0; i < pixels; ++i) {

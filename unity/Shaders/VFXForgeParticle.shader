@@ -56,7 +56,9 @@ Shader "VFX Forge/Particle"
             }
             float3 vfToLinear(float3 c)
             {
-                c = saturate(c);
+                // Past 1 too: glowing particles stacked past full brightness stay
+                // that bright, for the camera's Bloom and tonemapping to work on.
+                c = max(c, 0.0);
                 return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
             }
 

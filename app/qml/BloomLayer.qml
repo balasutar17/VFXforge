@@ -8,6 +8,8 @@ import QtQuick.Effects
 Item {
     id: root
     property Item source: null
+    // The light past full brightness (HDR), spread wide round white-hot cores.
+    property Item hot: null
     property real amount: 0.8
     anchors.fill: parent
 
@@ -28,5 +30,25 @@ Item {
         blurMax: 24
         blur: 0.55
         opacity: 0.7 * root.amount
+    }
+    MultiEffect {
+        anchors.fill: parent
+        visible: root.hot !== null
+        source: root.hot
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blurMax: 64
+        blur: 1.0
+        opacity: root.amount
+    }
+    MultiEffect {
+        anchors.fill: parent
+        visible: root.hot !== null
+        source: root.hot
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blurMax: 16
+        blur: 0.6
+        opacity: 0.8 * root.amount
     }
 }

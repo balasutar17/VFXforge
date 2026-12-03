@@ -171,6 +171,7 @@ int main(int argc, char** argv) {
     args.erase(args.begin());
 
     {
+        postFx().burn = option(args, "--burn", "yes") != "no";
         const std::string b = option(args, "--bloom", "0");
         postFx().bloom = static_cast<float>(std::atof(b.c_str()));
         postFx().shoulder = postFx().bloom > 0 ? 1.0f : 0.0f;

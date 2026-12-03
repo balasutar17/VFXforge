@@ -87,10 +87,12 @@ public class VFXForgeColours : ScriptableRendererFeature
             {
                 TextureDesc desc = graph.GetTextureDesc(resources.activeColorTexture);
                 desc.name = "VFX Forge particles";
+                // Half floats: stacked glow can pass full brightness here, so the
+                // camera's Bloom and tonemapping see white-hot cores, as in HDR.
 #if UNITY_6000_1_OR_NEWER
-                desc.format = GraphicsFormat.R8G8B8A8_UNorm;
+                desc.format = GraphicsFormat.R16G16B16A16_SFloat;
 #else
-                desc.colorFormat = GraphicsFormat.R8G8B8A8_UNorm;
+                desc.colorFormat = GraphicsFormat.R16G16B16A16_SFloat;
 #endif
                 desc.clearBuffer = true;
                 desc.clearColor = Color.clear;
@@ -291,6 +293,92 @@ public static class VFXForgeColoursSetup
         }
         UnityEditor.AssetDatabase.SaveAssets();
         return added;
+    }
+
+    // ---- the finished look: Bloom and tonemapping, as VFX Forge's preview shows
+
+    const string GlowMenu = "VFX Forge/Set Up Glow (Bloom and Tonemapping)";
+    const string GlowProfilePath = "Assets/VFXForge/VFX Forge Glow.asset";
+
+    // Light past full brightness glows and burns to white, as in VFX Forge's
+    // preview: HDR on, a global Volume with Bloom and ACES tonemapping in the
+    // open scene, and post-processing on for the main camera. Run it again
+    // any time; it changes only what is missing.
+    [UnityEditor.MenuItem(GlowMenu)]
+    static void SetUpGlow()
+    {
+        var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (pipeline == null)
+        {
+            Debug.LogWarning("VFX Forge: Set Up Glow is for URP projects. In the Built-in pipeline, add Bloom and Tonemapping with the Post Processing package.");
+            return;
+        }
+        if (!pipeline.supportsHDR)
+        {
+            UnityEditor.Undo.RecordObject(pipeline, "Turn on HDR");
+            pipeline.supportsHDR = true;
+            UnityEditor.EditorUtility.SetDirty(pipeline);
+            Debug.Log("VFX Forge: turned on HDR in " + pipeline.name + ", so light can pass full brightness.");
+        }
+
+        var profile = UnityEditor.AssetDatabase.LoadAssetAtPath<VolumeProfile>(GlowProfilePath);
+        if (profile == null)
+        {
+            System.IO.Directory.CreateDirectory("Assets/VFXForge");
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            UnityEditor.AssetDatabase.CreateAsset(profile, GlowProfilePath);
+        }
+        if (!profile.TryGet(out Bloom bloom))
+        {
+            bloom = profile.Add<Bloom>(true);
+            bloom.threshold.Override(1.0f);
+            bloom.intensity.Override(1.0f);
+            bloom.scatter.Override(0.7f);
+            UnityEditor.AssetDatabase.AddObjectToAsset(bloom, profile);
+        }
+        if (!profile.TryGet(out Tonemapping tonemapping))
+        {
+            tonemapping = profile.Add<Tonemapping>(true);
+            tonemapping.mode.Override(TonemappingMode.ACES);
+            UnityEditor.AssetDatabase.AddObjectToAsset(tonemapping, profile);
+        }
+        UnityEditor.EditorUtility.SetDirty(profile);
+        UnityEditor.AssetDatabase.SaveAssets();
+
+        Volume volume = null;
+        foreach (var v in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
+            if (v.sharedProfile == profile)
+                volume = v;
+        if (volume == null)
+        {
+            var go = new GameObject("VFX Forge Glow");
+            UnityEditor.Undo.RegisterCreatedObjectUndo(go, "Set Up Glow");
+            volume = go.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
+        }
+
+        var camera = Camera.main;
+        if (camera != null)
+        {
+            var data = camera.GetUniversalAdditionalCameraData();
+            if (!data.renderPostProcessing)
+            {
+                UnityEditor.Undo.RecordObject(data, "Turn on post-processing");
+                data.renderPostProcessing = true;
+            }
+            if (!camera.allowHDR)
+            {
+                UnityEditor.Undo.RecordObject(camera, "Turn on HDR");
+                camera.allowHDR = true;
+            }
+        }
+        else
+        {
+            Debug.LogWarning("VFX Forge: no camera is tagged MainCamera; turn on Post Processing on your camera for the glow to show.");
+        }
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(volume.gameObject.scene);
+        Debug.Log("VFX Forge: glow is set up (Bloom and ACES tonemapping, in " + GlowProfilePath + "). Save the scene to keep it.");
     }
 }
 #endif

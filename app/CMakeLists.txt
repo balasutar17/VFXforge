@@ -95,6 +95,8 @@ qt_add_shaders(vfxforge "vfxforge_shaders"
         shaders/sprite.frag
         shaders/image.frag
         shaders/distort.frag
+        shaders/tonemap.frag
+        shaders/hotlight.frag
 )
 
 if(IOS)

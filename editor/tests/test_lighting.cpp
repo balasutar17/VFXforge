@@ -83,3 +83,26 @@ TEST_CASE("the lit smoke plume is drawn lit, brighter at the top-left than flat"
     CHECK(shader);
     CHECK(importer);
 }
+
+#include "vfx/editor/Tonemap.h"
+
+TEST_CASE("light past full burns to white, and nothing within full changes", "[tonemap]") {
+    float r = 0.9f, g = 0.4f, b = 0.1f;
+    burnToWhite(r, g, b);
+    CHECK(r == 0.9f);
+    CHECK(g == 0.4f);
+    CHECK(b == 0.1f);
+    float r1 = 1.0f, g1 = 0.0f, b1 = 0.0f;
+    burnToWhite(r1, g1, b1);
+    CHECK(r1 == 1.0f);
+    CHECK(g1 == 0.0f);
+    // Stacked orange past full: still at most full, and whiter the further past.
+    float r2 = 1.5f, g2 = 0.75f, b2 = 0.15f, r3 = 4.0f, g3 = 2.0f, b3 = 0.4f;
+    burnToWhite(r2, g2, b2);
+    burnToWhite(r3, g3, b3);
+    CHECK(r2 == Catch::Approx(1.0f));
+    CHECK(b2 > 0.1f);
+    CHECK(b3 > b2);
+    CHECK(g3 > g2);
+    CHECK(std::max({r3, g3, b3}) <= 1.0f + 1e-6f);
+}
