@@ -533,7 +533,11 @@ int main(int argc, char* argv[]) {
                                 const int after = controller.budget().value(QStringLiteral("grade")).toInt();
                                 budgetOut << "phone budget: Ground Mist " << before << " -> " << after << " ("
                                           << controller.message() << ")\n";
-                                if (before != 3 || after > 1) {
+                                // Opening a preset gives its layers new random IDs, and with
+                                // them slightly different particles, so the result can land
+                                // either side of a grade line. The exact claim (too heavy to
+                                // fine) is tested with fixed IDs in test_budget.cpp.
+                                if (before != 3 || after > 2 || after >= before) {
                                     budgetOut << "FAIL: the phone budget or Make mobile-safe did not work\n";
                                     selfTest.result = 1;
                                 }
@@ -616,7 +620,10 @@ int main(int argc, char* argv[]) {
                                 const bool comet = animated("x", 2) && animated("y", 3);
                                 if (panel) {
                                     panel->setProperty("open", true);
-                                    QTest::qWait(300);
+                                    // Laid out on the next frames; a slow machine takes longer.
+                                    for (int wait = 0; wait < 30 && panel->height() <= 100; ++wait) {
+                                        QTest::qWait(100);
+                                    }
                                     // (List rows are not QObject children: the panel's own list is looked at.)
                                     shown = panel->isVisible() && panel->height() > 100 &&
                                             panel->property("tracks").toList().size() >= 8;
