@@ -1282,6 +1282,13 @@ std::vector<std::string> unityBlendNotes(const Effect& effect) {
             if (m.type != "sprite" || !m.known()) {
                 continue;
             }
+            const Value* fluid = m.find("fluid");
+            const auto* fluidOn = fluid ? std::get_if<bool>(fluid) : nullptr;
+            if (fluidOn && *fluidOn) {
+                notes.push_back(layer.name +
+                                ": toon fluid is drawn as plain soft particles in Unity; export it as frames "
+                                "(a sprite sheet) to keep the hand-drawn look");
+            }
             const Value* blend = m.find("blend");
             const auto* word = blend ? std::get_if<std::string>(blend) : nullptr;
             if (!word) {

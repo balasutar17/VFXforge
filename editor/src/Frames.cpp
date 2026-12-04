@@ -1,6 +1,7 @@
 #include "vfx/editor/Frames.h"
 #include "vfx/editor/Impact.h"
 #include "vfx/editor/Distortion.h"
+#include "vfx/editor/Fluid.h"
 
 #include <algorithm>
 #include <cmath>
@@ -96,6 +97,11 @@ Result<FramesWritten> exportFrames(const Effect& effect, const FrameOptions& opt
                                     : drawPicture(mesh, options.width, options.height, ScreenColor{0, 0, 0},
                                                   options.images);
         Picture picture = drawn;
+        // Toon fluid layers melt into one shape, laid over the rest.
+        if (hasFluid(frame)) {
+            buildSpriteMesh(frame, view, maskMesh, options.images, SpritePass::FluidField);
+            composeFluid(picture, drawFluidField(maskMesh, options.width, options.height), maskMesh.fluid);
+        }
         // Distortion layers bend what the others drew.
         if (hasDistortion(frame)) {
             buildSpriteMesh(frame, view, maskMesh, options.images, SpritePass::DistortionMask);

@@ -303,6 +303,11 @@ struct EmitterProgram {
     // otherwise it shimmers like heat haze.
     float distortion = 0;
     bool distortionLens = false;
+    // Toon fluid (see vfx/editor/Fluid.h): the particles melt into one shape.
+    bool fluid = false;
+    float fluidErode = 0.5f, fluidHoles = 0.4f, fluidRim = 0.6f, fluidWobble = 0.3f;
+    float fluidCore[3] = {1, 0.92f, 0.45f}, fluidBody[3] = {1, 0.33f, 0.04f};
+    float fluidSmoke[3] = {0.07f, 0.025f, 0.018f}, fluidRimColor[3] = {1, 0.5f, 0.08f};
     // Lit as if it had volume (see vfx/editor/Lighting.h). 0 is flat colour.
     float lighting = 0;
     float lightAngle = 125;          // degrees round the screen, 0 from the right, 90 from above

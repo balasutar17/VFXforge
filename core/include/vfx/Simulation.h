@@ -47,6 +47,11 @@ struct RenderBatch {
     BlendMode blend = BlendMode::Alpha;
     Facing facing = Facing::Camera;
     float glow = 1;
+    // Toon fluid (see EmitterProgram): drawn melted together, not one by one.
+    bool fluid = false;
+    float fluidErode = 0.5f, fluidHoles = 0.4f, fluidRim = 0.6f, fluidWobble = 0.3f;
+    float fluidCore[3] = {1, 0.92f, 0.45f}, fluidBody[3] = {1, 0.33f, 0.04f};
+    float fluidSmoke[3] = {0.07f, 0.025f, 0.018f}, fluidRimColor[3] = {1, 0.5f, 0.08f};
     // Lit as if it had volume (see EmitterProgram); 0 is flat colour.
     float lighting = 0;
     float lightAngle = 125;

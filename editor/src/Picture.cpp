@@ -10,6 +10,7 @@
 #include "vfx/editor/Image.h"
 #include "vfx/editor/Lighting.h"
 #include "vfx/editor/Tonemap.h"
+#include "vfx/editor/Fluid.h"
 #include "vfx/editor/Model.h"
 #include "vfx/editor/ShapeLibrary.h"
 #include "vfx/editor/Shapes.h"
@@ -309,6 +310,45 @@ PostFx& postFx() {
 
 namespace {
 
+// Draws every particle of `mesh` onto `canvas` (four floats a pixel,
+// premultiplied), with nothing added afterwards.
+void rasterize(std::vector<float>& canvas, int width, int height, const SpriteMesh& mesh, const ImageSet* images,
+               bool transparent, const ModelPicture* hideBehind) {
+    const std::size_t pixels = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+    std::vector<std::uint32_t> taken(pixels, 0u);
+    std::uint32_t stamp = 0;
+    // Which picture each particle uses, from the runs.
+    std::size_t run = 0;
+    for (std::size_t i = 0; i + 5 < mesh.indices.size(); i += 6) {
+        ++stamp;
+        while (run < mesh.runs.size() &&
+               i >= static_cast<std::size_t>(mesh.runs[run].firstIndex) + mesh.runs[run].indexCount) {
+            ++run;
+        }
+        const MipChain* picture = nullptr;
+        if (run < mesh.runs.size() && mesh.runs[run].texture.valid() && images &&
+            mesh.vertices[mesh.indices[i]].shape == kPictureShape) {
+            picture = images->mips(mesh.runs[run].texture);
+        }
+        // A shape that has been changed says how in the ID of its run.
+        ShapeEdit edit;
+        if (run < mesh.runs.size() && mesh.runs[run].texture.valid()) {
+            shapeFromTextureId(mesh.runs[run].texture, &edit);
+        }
+        const BlendMode blend = run < mesh.runs.size() ? mesh.runs[run].blend : BlendMode::Alpha;
+        for (std::size_t t = 0; t < 2; ++t) {
+            const SpriteVertex& v0 = mesh.vertices[mesh.indices[i + t * 3]];
+            const SpriteVertex& v1 = mesh.vertices[mesh.indices[i + t * 3 + 1]];
+            const SpriteVertex& v2 = mesh.vertices[mesh.indices[i + t * 3 + 2]];
+            const int number = static_cast<int>(std::lround(v0.shape));
+            const auto shape = static_cast<SpriteShape>(number >= 0 && number < shapeCount() ? number : 0);
+            drawTriangle(canvas, width, height, v0, v1, v2, shape, taken, stamp,
+                         transparent, picture, edit, hideBehind, blend);
+        }
+    }
+
+}
+
 Picture render(const SpriteMesh& mesh, int width, int height, ScreenColor background, bool transparent,
                const ImageSet* images, const Picture* under = nullptr, const ModelPicture* hideBehind = nullptr) {
     Picture out;
@@ -339,37 +379,7 @@ Picture render(const SpriteMesh& mesh, int width, int height, ScreenColor backgr
         }
     }
 
-    std::vector<std::uint32_t> taken(pixels, 0u);
-    std::uint32_t stamp = 0;
-    // Which picture each particle uses, from the runs.
-    std::size_t run = 0;
-    for (std::size_t i = 0; i + 5 < mesh.indices.size(); i += 6) {
-        ++stamp;
-        while (run < mesh.runs.size() &&
-               i >= static_cast<std::size_t>(mesh.runs[run].firstIndex) + mesh.runs[run].indexCount) {
-            ++run;
-        }
-        const MipChain* picture = nullptr;
-        if (run < mesh.runs.size() && mesh.runs[run].texture.valid() && images &&
-            mesh.vertices[mesh.indices[i]].shape == kPictureShape) {
-            picture = images->mips(mesh.runs[run].texture);
-        }
-        // A shape that has been changed says how in the ID of its run.
-        ShapeEdit edit;
-        if (run < mesh.runs.size() && mesh.runs[run].texture.valid()) {
-            shapeFromTextureId(mesh.runs[run].texture, &edit);
-        }
-        const BlendMode blend = run < mesh.runs.size() ? mesh.runs[run].blend : BlendMode::Alpha;
-        for (std::size_t t = 0; t < 2; ++t) {
-            const SpriteVertex& v0 = mesh.vertices[mesh.indices[i + t * 3]];
-            const SpriteVertex& v1 = mesh.vertices[mesh.indices[i + t * 3 + 1]];
-            const SpriteVertex& v2 = mesh.vertices[mesh.indices[i + t * 3 + 2]];
-            const int number = static_cast<int>(std::lround(v0.shape));
-            const auto shape = static_cast<SpriteShape>(number >= 0 && number < shapeCount() ? number : 0);
-            drawTriangle(canvas, out.width, out.height, v0, v1, v2, shape, taken, stamp,
-                         transparent, picture, edit, hideBehind, blend);
-        }
-    }
+    rasterize(canvas, out.width, out.height, mesh, images, transparent, hideBehind);
 
     {
         const PostFx& fx = postFx();
@@ -478,6 +488,15 @@ Status writePng(const std::filesystem::path& path, const Picture& picture) {
         return makeError("There is no picture to save.");
     }
     return writeFileAtomic(path, encodePng(picture));
+}
+
+std::vector<float> drawFluidField(const SpriteMesh& mesh, int width, int height) {
+    std::vector<float> canvas(
+        static_cast<std::size_t>(std::max(width, 0)) * static_cast<std::size_t>(std::max(height, 0)) * 4u, 0.0f);
+    if (!canvas.empty()) {
+        rasterize(canvas, width, height, mesh, nullptr, true, nullptr);
+    }
+    return canvas;
 }
 
 }  // namespace vfx::editor

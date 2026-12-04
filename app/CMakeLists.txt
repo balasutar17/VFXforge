@@ -101,6 +101,7 @@ qt_add_shaders(vfxforge "vfxforge_shaders"
         shaders/hotlight.frag
         shaders/lit.frag
         shaders/pool.frag
+        shaders/fluid.frag
 )
 
 if(IOS)

@@ -19,6 +19,7 @@ add_library(vfx_editor STATIC
     src/Psd.cpp
     src/Impact.cpp
     src/Lights.cpp
+    src/Fluid.cpp
     src/Distortion.cpp
     src/Frames.cpp
     src/Image.cpp

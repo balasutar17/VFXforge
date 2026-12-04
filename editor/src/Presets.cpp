@@ -2315,6 +2315,185 @@ Effect chargeUp(const IdSource& id) {
     return e;
 }
 
+// ---- 2D Explosions: hand-drawn style, toon fluid (see Fluid.h).
+//
+// The fire is one shape melted from big soft puffs; each puff's brightness
+// is its heat, falling from white (core) through the body to dark (smoke).
+// Animated on twos, as hand-drawn effects are.
+
+// How a puff cools: white hot, then the body, then smoke (linear light).
+const std::vector<Tint> kCooling = {
+    {0.0, 1, 1, 1, 1}, {0.08, 1, 1, 1, 1}, {0.2, 0.45, 0.45, 0.45, 1}, {0.45, 0.22, 0.22, 0.22, 1},
+    {0.72, 0.08, 0.08, 0.08, 1}, {1.0, 0.03, 0.03, 0.03, 1}};
+
+// What every hand-drawn blast shares: a flash behind it, quick streaks that
+// fly out first, the fluid itself and a few embers. The palette and the
+// shape of the throw make each one its own.
+struct ToonBlast {
+    const char* name;
+    unsigned core, body, smoke, rim;  // the fluid's bands
+    unsigned flash, sparks;           // the flash behind it, streaks and embers
+    std::int64_t puffs = 22;
+    double spreadRadius = 0.7, speedLow = 2.4, speedHigh = 4.2;
+    double heading = 90.0, spread = 180.0;
+    double sizeLow = 1.3, sizeHigh = 2.0;
+    double rise = 0.8;                // upward pull on the fluid
+    double erode = 0.6, holes = 0.45, rimWidth = 0.6, wobble = 0.35;
+    const std::vector<Tint>* cooling = &kCooling;
+    bool ring = false;                // thrown from the edge of a circle
+    bool sparkStreaks = true;
+    std::int64_t embers = 10;
+};
+
+Effect toonBlast(const IdSource& id, const ToonBlast& b) {
+    Effect e = begin(id, b.name, 2.0);
+    add(e, Make(id, "Flash").burst(1).life(0.12, 0.12).speed(0, 0).size(4.2, 4.2).color(b.flash).gravity(0, 0)
+               .fade({{0, 0.9}, {1, 0}}).sizeOver({{0, 0.6}, {1, 1.1}}).look("soft").additive().hold(12));
+    if (b.sparkStreaks) {
+        add(e, Make(id, "Streaks").burst(10).circle(0.15).life(0.14, 0.24).speed(9, 13).aim(90, 180).size(0.16, 0.26)
+                   .color(b.sparks).gravity(0, 0).drag(1.5).streak(0.035).fade({{0, 1}, {0.7, 1}, {1, 0}}).additive()
+                   .glow(1.5).hold(12));
+    }
+    Make fluid(id, "Fire");
+    fluid.burst(b.puffs);
+    if (b.ring) {
+        // Thrown straight out from a circle's outline.
+        PointList circle;
+        for (int k = 0; k < 24; ++k) {
+            const double a = 6.283185307179586 * k / 24.0;
+            circle.points.push_back({b.spreadRadius * std::cos(a), b.spreadRadius * std::sin(a)});
+        }
+        fluid.path(circle).sendOut();
+    } else {
+        fluid.circle(b.spreadRadius);
+    }
+    add(e, fluid.life(1.3, 1.7).speed(b.speedLow, b.speedHigh).aim(b.heading, b.spread).size(b.sizeLow, b.sizeHigh)
+               .gravity(0, b.rise).drag(2.8).sizeOver({{0, 0.3}, {0.1, 1.0}, {0.7, 0.85}, {1, 0.45}}).tint(*b.cooling)
+               .look("soft").fluid(b.core, b.body, b.smoke, b.rim, b.erode, b.holes, b.rimWidth, b.wobble).hold(12));
+    if (b.embers > 0) {
+        add(e, Make(id, "Embers").burst(b.embers).circle(0.4).life(0.6, 1.1).speed(3.5, 6.5).aim(90, 110)
+                   .size(0.08, 0.14).color(b.sparks).gravity(0, -5).drag(1.2).fade({{0, 1}, {0.6, 1}, {1, 0}})
+                   .look("diamond").additive().glow(1.4).hold(12));
+    }
+    return e;
+}
+
+// Cooling that starts as fire, not white heat: dust and smoke puffs.
+const std::vector<Tint> kWarmStart = {
+    {0.0, 0.5, 0.5, 0.5, 1}, {0.25, 0.3, 0.3, 0.3, 1}, {0.6, 0.12, 0.12, 0.12, 1}, {1.0, 0.03, 0.03, 0.03, 1}};
+
+Effect archBlast(const IdSource& id) {
+    ToonBlast b{"Arch Blast", 0xfff3a0, 0xff6a14, 0x3a1810, 0xffb43c, 0xffd890, 0xfff0b0};
+    return toonBlast(id, b);
+}
+
+Effect fireBurst(const IdSource& id) {
+    ToonBlast b{"Fire Burst", 0xfffbd0, 0xffa020, 0x4a1c0c, 0xffe060, 0xffe0a0, 0xfff4c0};
+    b.puffs = 16;
+    b.spread = 180.0;
+    b.spreadRadius = 0.4;
+    b.speedLow = 1.8;
+    b.speedHigh = 3.2;
+    b.rise = 1.4;
+    b.erode = 0.45;
+    b.holes = 0.3;
+    return toonBlast(id, b);
+}
+
+Effect iceBlast(const IdSource& id) {
+    ToonBlast b{"Ice Blast", 0xf0fcff, 0x4fb8ff, 0x16294a, 0xb0ecff, 0xc8f0ff, 0xe0f8ff};
+    b.puffs = 19;
+    b.heading = 70.0;
+    b.speedHigh = 3.8;
+    b.rise = 0.2;
+    b.spread = 150.0;
+    return toonBlast(id, b);
+}
+
+Effect arcaneBlast(const IdSource& id) {
+    ToonBlast b{"Arcane Blast", 0xffeaff, 0xb04cff, 0x241038, 0xff90ff, 0xe8b0ff, 0xf4d8ff};
+    b.puffs = 25;
+    b.spreadRadius = 0.85;
+    b.spread = 180.0;
+    b.rise = 0.4;
+    b.wobble = 0.5;
+    return toonBlast(id, b);
+}
+
+Effect toxicBlast(const IdSource& id) {
+    ToonBlast b{"Toxic Blast", 0xf6ffb8, 0x72dc2a, 0x1c2c10, 0xc8ff50, 0xd8ff90, 0xeaffb0};
+    b.puffs = 21;
+    b.heading = 110.0;
+    b.holes = 0.75;
+    b.wobble = 0.55;
+    b.rise = 0.5;
+    return toonBlast(id, b);
+}
+
+Effect electricBlast(const IdSource& id) {
+    ToonBlast b{"Electric Blast", 0xffffff, 0x58c8ff, 0x101c3a, 0xe0f8ff, 0xd0eeff, 0xe8f8ff};
+    b.spread = 180.0;
+    b.rise = 0.3;
+    b.embers = 0;
+    Effect e = toonBlast(id, b);
+    // Lightning crawling over the outline.
+    add(e, Make(id, "Lightning").burst(5).burst(5, 0.12).burst(4, 0.26).circle(1.1, true).life(0.08, 0.14).speed(0, 0)
+               .size(0.55, 0.9).turn(0, 360).color(0xdff6ff).gravity(0, 0).look("bolt").additive().glow(2.0).hold(12));
+    return e;
+}
+
+Effect energyRing(const IdSource& id) {
+    ToonBlast b{"Energy Ring", 0xfffbe0, 0xffb020, 0x3a2008, 0xfff080, 0xffe8a0, 0xfff8d0};
+    b.ring = true;
+    b.puffs = 26;
+    b.spread = 0.0;
+    b.heading = 0.0;
+    b.spreadRadius = 0.5;
+    b.speedLow = 3.6;
+    b.speedHigh = 4.2;
+    b.sizeLow = 0.9;
+    b.sizeHigh = 1.2;
+    b.rise = 0.0;
+    b.erode = 0.8;
+    b.holes = 0.2;
+    return toonBlast(id, b);
+}
+
+Effect dustPoof(const IdSource& id) {
+    ToonBlast b{"Dust Poof", 0xffffff, 0xece4d6, 0x8a8076, 0xffffff, 0xffffff, 0xfff8ec};
+    b.cooling = &kWarmStart;
+    b.puffs = 18;
+    b.spread = 160.0;
+    b.speedLow = 1.6;
+    b.speedHigh = 3.0;
+    b.rise = 0.6;
+    b.holes = 0.0;
+    b.erode = 0.7;
+    b.sparkStreaks = false;
+    b.embers = 0;
+    return toonBlast(id, b);
+}
+
+Effect bubblyBlast(const IdSource& id) {
+    ToonBlast b{"Bubbly Blast", 0xfff6b0, 0xff7a20, 0x3c1a10, 0xffc040, 0xffe0a0, 0xfff0c0};
+    b.holes = 0.95;
+    b.wobble = 0.6;
+    b.puffs = 26;
+    b.sizeLow = 1.0;
+    b.sizeHigh = 1.6;
+    return toonBlast(id, b);
+}
+
+Effect mushroomBlast(const IdSource& id) {
+    ToonBlast b{"Mushroom Blast", 0xfff3a0, 0xff5a10, 0x2e140c, 0xffa030, 0xffd090, 0xfff0b0};
+    b.spread = 50.0;
+    b.speedLow = 4.5;
+    b.speedHigh = 9.0;
+    b.rise = 4.0;
+    b.puffs = 24;
+    return toonBlast(id, b);
+}
+
 // ---- Lit smoke: smoke with volume, lit by a light (see Lighting.h).
 
 Effect litSmokePlume(const IdSource& id) {
@@ -3654,6 +3833,16 @@ const std::vector<Entry>& table() {
         {describe("win-frame-flash", "Win Frame Flash", "Energy Frames", "A winning symbol's frame fills with light, flashes and settles.", 0, 0, 3.4f, 0.15), winFrameFlash},
         {describe("sun-orb", "Sun Orb", "Energy Frames", "A blazing orb with flares and crackling filaments.", 0, 0, 3.4f, 1.0), sunOrb},
         {describe("comet-trail", "Comet Trail", "Energy Frames", "A comet running along an arc, trailing glitter.", 0, 0, 3.0f, 0.9), cometTrail},
+        {describe("arch-blast", "Arch Blast", "2D Explosions", "A hand-drawn style explosion: one shape of fire that cools to smoke and hollows into an arch.", 0, 0.3f, 4.6f, 0.3), archBlast},
+        {describe("fire-burst", "Fire Burst", "2D Explosions", "A round hand-drawn fireball that rises as it burns out.", 0, 0.4f, 4.4f, 0.3), fireBurst},
+        {describe("ice-blast", "Ice Blast", "2D Explosions", "A hand-drawn burst of frost: white core, icy blue, deep blue smoke.", 0, 0.2f, 4.6f, 0.3), iceBlast},
+        {describe("arcane-blast", "Arcane Blast", "2D Explosions", "A hand-drawn burst of purple magic with a pink rim.", 0, 0.2f, 4.6f, 0.3), arcaneBlast},
+        {describe("toxic-blast", "Toxic Blast", "2D Explosions", "A bubbling green hand-drawn blast full of burn holes.", 0, 0.3f, 4.6f, 0.3), toxicBlast},
+        {describe("electric-blast", "Electric Blast", "2D Explosions", "A hand-drawn electric burst with lightning crawling round it.", 0, 0.2f, 4.8f, 0.25), electricBlast},
+        {describe("energy-ring", "Energy Ring", "2D Explosions", "A hand-drawn ring of fire that bursts outward and leaves a hollow middle.", 0, 0, 5.2f, 0.3), energyRing},
+        {describe("dust-poof", "Dust Poof", "2D Explosions", "A hand-drawn puff of dust for landings, hits and vanishing.", 0, 0.3f, 4.2f, 0.3), dustPoof},
+        {describe("bubbly-blast", "Bubbly Blast", "2D Explosions", "A lumpy hand-drawn blast that breaks into bubbles as it burns.", 0, 0.3f, 4.6f, 0.3), bubblyBlast},
+        {describe("mushroom-blast", "Mushroom Blast", "2D Explosions", "A hand-drawn blast thrown upward into a rising column.", 0, 1.2f, 5.6f, 0.35), mushroomBlast},
         {describe("lit-smoke-plume", "Lit Smoke Plume", "Lit Smoke", "A thick column of smoke, sunlit from above, its underside warmed by the fire.", 0, 2.2f, 6.0f, 2.5), litSmokePlume},
         {describe("fly-by-comet", "Fly-by Comet", "Keyframed", "A comet flying across on eased keys, its tail left behind in the air.", 0, 0, 5.0f, 0.9), flyByComet},
         {describe("sweeping-spray", "Sweeping Spray", "Keyframed", "A fountain turning from side to side, pulsing as it sweeps.", 0, 1.0f, 7.0f, 1.2), sweepingSpray},
@@ -3768,6 +3957,15 @@ const LibraryImpact kLibraryImpacts[] = {
     {"toon-hit", "Ring", 0.12, 0.25, 0.0, 0xffffff, 1, true},
     {"toon-explosion", "Flash", 0.22, 0.45, 0.85, 0xffffff, 2, true},
     {"fire-blast", "Flash", 0.25, 0.5, 0.7, 0xfff1b0, 2, true},
+    {"arch-blast", "Flash", 0.22, 0.45, 0.35, 0xffe8b0, 2, true},
+    {"fire-burst", "Flash", 0.15, 0.35, 0.3, 0xfff0c0, 2, true},
+    {"ice-blast", "Flash", 0.18, 0.4, 0.35, 0xe0f8ff, 2, true},
+    {"arcane-blast", "Flash", 0.18, 0.4, 0.35, 0xf4d8ff, 2, true},
+    {"toxic-blast", "Flash", 0.18, 0.4, 0.3, 0xeaffc0, 2, true},
+    {"electric-blast", "Flash", 0.2, 0.35, 0.5, 0xe8f8ff, 2, true},
+    {"energy-ring", "Flash", 0.2, 0.4, 0.35, 0xfff4d0, 2, true},
+    {"bubbly-blast", "Flash", 0.2, 0.4, 0.3, 0xffe8b0, 2, true},
+    {"mushroom-blast", "Flash", 0.3, 0.55, 0.4, 0xffe0a0, 2, true},
     {"hit-impact", "Flash", 0.1, 0.2, 0.9, 0xffffff, 1, true},
     {"candy-bomb", "Burst", 0.15, 0.35, 0.0, 0xffffff, 1, true},
     {"area-blast", "Flash", 0.18, 0.4, 0.4, 0xfff4d0, 2, true},
@@ -3830,6 +4028,15 @@ struct LibraryLight {
 const LibraryLight kLibraryLights[] = {
     {"toon-explosion", "Flash", false, 0xffb050, 3.0, 4.5, 0.45, 0.0},
     {"fire-blast", "Flash", false, 0xff9a40, 3.5, 5.0, 0.5, 0.1},
+    {"arch-blast", "Flash", false, 0xff9a40, 3.0, 5.0, 0.6, 0.1},
+    {"fire-burst", "Flash", false, 0xffb050, 2.5, 4.0, 0.6, 0.1},
+    {"ice-blast", "Flash", false, 0x80d0ff, 3.0, 5.0, 0.6, 0.05},
+    {"arcane-blast", "Flash", false, 0xc070ff, 3.0, 5.0, 0.6, 0.1},
+    {"toxic-blast", "Flash", false, 0x90ff50, 2.5, 4.5, 0.6, 0.15},
+    {"electric-blast", "Flash", false, 0xa0e0ff, 3.5, 5.0, 0.35, 0.6},
+    {"energy-ring", "Flash", false, 0xffc050, 3.0, 5.5, 0.5, 0.05},
+    {"bubbly-blast", "Flash", false, 0xff9a40, 3.0, 5.0, 0.6, 0.1},
+    {"mushroom-blast", "Flash", false, 0xff9040, 4.0, 6.0, 0.8, 0.1},
     {"explosion-3d", "Flash", false, 0xffa050, 4.0, 7.0, 0.7, 0.15},
     {"meteor-strike-3d", "Impact flash", false, 0xffa860, 4.0, 8.0, 0.8, 0.15},
     {"lightning-strike", "Glow", false, 0xbfd4ff, 4.0, 6.0, 0.25, 0.6},

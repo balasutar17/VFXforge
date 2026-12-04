@@ -64,6 +64,8 @@ class AppController : public QObject {
     // Whether any layer is drawn as distortion (heat haze, lens): the
     // preview then bends the picture by them.
     Q_PROPERTY(bool hasDistortion READ hasDistortion NOTIFY documentChanged)
+    // Whether any layer on is drawn as toon fluid (see vfx/editor/Fluid.h).
+    Q_PROPERTY(bool hasFluid READ hasFluid NOTIFY documentChanged)
     Q_PROPERTY(int frameCount READ frameCount NOTIFY documentChanged)
     Q_PROPERTY(double seed READ seed NOTIFY documentChanged)
 
@@ -384,6 +386,7 @@ public:
     // Whether the effect has a camera impact (shake or flash) on any layer.
     bool hasCameraImpact() const;
     bool hasDistortion() const;
+    bool hasFluid() const;
 
     // ------------------------------------------------------------ edits
     Q_INVOKABLE void undo();

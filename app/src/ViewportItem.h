@@ -23,6 +23,10 @@ class ViewportItem : public QQuickItem {
     // follows the main one's camera instead of keeping its own.
     Q_PROPERTY(ViewportItem* follow READ follow WRITE setFollow NOTIFY followChanged)
     Q_PROPERTY(bool distortionMask READ distortionMask WRITE setDistortionMask NOTIFY followChanged)
+    // A viewport that draws the toon fluid field (SpritePass::FluidField),
+    // and how that fluid is coloured, for the shader that colours it.
+    Q_PROPERTY(bool fluidField READ fluidField WRITE setFluidField NOTIFY followChanged)
+    Q_PROPERTY(QVariantMap fluidLook READ fluidLook NOTIFY fluidLookChanged)
 
 public:
     explicit ViewportItem(QQuickItem* parent = nullptr);
@@ -38,6 +42,9 @@ public:
     void setFollow(ViewportItem* follow);
     bool distortionMask() const { return distortionMask_; }
     void setDistortionMask(bool on);
+    bool fluidField() const { return fluidField_; }
+    void setFluidField(bool on);
+    QVariantMap fluidLook() const { return fluidLook_; }
 
     // Mouse handling lives in the window; these do the camera arithmetic.
     Q_INVOKABLE void dragBy(double dx, double dy, bool secondary);
@@ -56,6 +63,7 @@ signals:
     void viewChanged();
     void drawnCountChanged();
     void followChanged();
+    void fluidLookChanged();
 
 protected:
     QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) override;
@@ -72,6 +80,8 @@ private:
     AppController* controller_ = nullptr;
     ViewportItem* follow_ = nullptr;
     bool distortionMask_ = false;
+    bool fluidField_ = false;
+    QVariantMap fluidLook_;
     vfx::editor::View view_;
     vfx::editor::SpriteMesh mesh_;
     int drawnCount_ = 0;

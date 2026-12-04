@@ -694,6 +694,17 @@ std::shared_ptr<const EmitterProgram> compileLayer(const Effect& effect, const L
                 out[i] = std::isfinite(v[i]) ? std::clamp(static_cast<float>(v[i]), 0.0f, 16.0f) : 1.0f;
             }
         };
+        e->fluid = sprite.get<bool>("fluid");
+        if (e->fluid) {
+            e->fluidErode = unit(sprite.get<double>("fluidErode"));
+            e->fluidHoles = unit(sprite.get<double>("fluidHoles"));
+            e->fluidRim = unit(sprite.get<double>("fluidRim"));
+            e->fluidWobble = unit(sprite.get<double>("fluidWobble"));
+            rgb(sprite.get<Color>("fluidCore"), e->fluidCore);
+            rgb(sprite.get<Color>("fluidBody"), e->fluidBody);
+            rgb(sprite.get<Color>("fluidSmoke"), e->fluidSmoke);
+            rgb(sprite.get<Color>("fluidRimColor"), e->fluidRimColor);
+        }
         e->lighting = unit(sprite.get<double>("lighting"));
         const double angle = sprite.get<double>("lightAngle");
         e->lightAngle = std::isfinite(angle) ? static_cast<float>(angle) : 125.0f;

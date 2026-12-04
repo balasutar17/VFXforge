@@ -4262,6 +4262,22 @@ bool AppController::hasDistortion() const {
     return false;
 }
 
+bool AppController::hasFluid() const {
+    for (const vfx::Layer& layer : session_.effect().layers) {
+        if (!layer.enabled) {
+            continue;
+        }
+        for (const vfx::Module& m : layer.modules) {
+            const vfx::Value* v = m.type == "sprite" ? m.find("fluid") : nullptr;
+            const auto* on = v ? std::get_if<bool>(v) : nullptr;
+            if (on && *on) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool AppController::exportFrames(const QUrl& folder, int size, bool transparent, bool sheet,
                                  const QVariantMap& view, bool cameraImpacts) {
     const QString path = folder.toLocalFile();

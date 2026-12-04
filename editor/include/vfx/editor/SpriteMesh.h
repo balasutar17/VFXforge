@@ -98,6 +98,15 @@ struct SpriteMesh {
     std::vector<SpriteRun> runs;         // covering every index, in order
     std::uint32_t drawn = 0;             // particles that made it on screen
     RenderFrame blurred;                 // scratch: the frame with its motion blur
+    // Toon fluid (see Fluid.h), set by the FluidField pass: how it is coloured
+    // and where the blast's middle is, in pixels.
+    struct FluidLook {
+        bool on = false;
+        float erode = 0.5f, holes = 0.4f, rim = 0.6f, wobble = 0.3f;
+        float core[3] = {1, 1, 1}, body[3] = {1, 1, 1}, smoke[3] = {0, 0, 0}, rimColor[3] = {1, 1, 1};
+        float centreX = 0, centreY = 0;  // pixels
+        float unit = 50;                 // pixels a world unit, at the blast
+    } fluid;
 };
 
 // Rebuilds the mesh from a frame, with the frame's motion blur (see
@@ -110,13 +119,18 @@ struct SpriteMesh {
 // is every layer but the distortion ones. DistortionMask: only the
 // distortion layers, as a mask added up in red (haze) and green (lens),
 // strength times opacity, which a later step bends the picture by.
-enum class SpritePass { Colour, DistortionMask };
+// Colour: every layer but distortion and toon fluid, as it looks.
+// DistortionMask: distortion layers only, as a mask (see Distortion.h).
+// FluidField: toon fluid layers only, as a field: red how much fluid, green
+// how hot, each particle a soft round dab (see Fluid.h).
+enum class SpritePass { Colour, DistortionMask, FluidField };
 
 void buildSpriteMesh(const RenderFrame& frame, const View& view, SpriteMesh& mesh,
                      const ImageSet* images = nullptr, SpritePass pass = SpritePass::Colour);
 
 // Whether a frame has any layer drawn as distortion.
 bool hasDistortion(const RenderFrame& frame);
+bool hasFluid(const RenderFrame& frame);
 
 // Where a world point lands in the viewport. Returns false when a 3D point
 // is behind the camera. scale receives pixels per world unit at that point.

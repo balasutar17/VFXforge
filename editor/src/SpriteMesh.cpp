@@ -201,6 +201,15 @@ bool hasDistortion(const RenderFrame& frame) {
     return false;
 }
 
+bool hasFluid(const RenderFrame& frame) {
+    for (const RenderBatch& b : frame.batches) {
+        if (b.fluid && b.distortion <= 0.0f && b.count > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void buildSpriteMesh(const RenderFrame& frame, const View& view, SpriteMesh& mesh,
                      const ImageSet* images, SpritePass pass) {
     if (frame.shutter > 0.0f && &frame != &mesh.blurred && view.width > 0.0f && view.height > 0.0f) {
@@ -219,11 +228,15 @@ namespace {
 
 void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, const ImageSet* images,
                 SpritePass pass) {
-    const bool maskPass = pass == SpritePass::DistortionMask;
+    // Both special passes draw an additive field of coverage only.
+    const bool fieldPass = pass == SpritePass::FluidField;
+    const bool maskPass = pass == SpritePass::DistortionMask || fieldPass;
     mesh.vertices.clear();
     mesh.indices.clear();
     mesh.runs.clear();
     mesh.drawn = 0;
+    mesh.fluid = SpriteMesh::FluidLook{};
+    double centreX = 0, centreY = 0, centreWeight = 0, unitSum = 0;
     if (!(view.width > 0.0f) || !(view.height > 0.0f)) {
         return;
     }
@@ -235,13 +248,32 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
     static const float cornerV[4] = {1.0f, 1.0f, 0.0f, 0.0f};
 
     for (const RenderBatch& batch : frame.batches) {
-        // Distortion layers draw only into the mask, and only they do.
-        if ((batch.distortion > 0.0f) != maskPass) {
+        // Distortion layers draw only into the mask, and only they do; toon
+        // fluid layers only into the field.
+        const bool isDistortion = batch.distortion > 0.0f;
+        const bool isFluid = batch.fluid && !isDistortion;
+        if (fieldPass ? !isFluid : (pass == SpritePass::DistortionMask ? !isDistortion : (isDistortion || isFluid))) {
             continue;
         }
-        // The mask adds up: red how much haze, green how much lens.
-        const float maskR = maskPass && !batch.distortionLens ? batch.distortion : 0.0f;
-        const float maskG = maskPass && batch.distortionLens ? batch.distortion : 0.0f;
+        if (fieldPass && !mesh.fluid.on) {
+            // The first fluid layer sets how the fluid is coloured.
+            auto& f = mesh.fluid;
+            f.on = true;
+            f.erode = batch.fluidErode;
+            f.holes = batch.fluidHoles;
+            f.rim = batch.fluidRim;
+            f.wobble = batch.fluidWobble;
+            for (int c = 0; c < 3; ++c) {
+                f.core[c] = toScreen(batch.fluidCore[c]);
+                f.body[c] = toScreen(batch.fluidBody[c]);
+                f.smoke[c] = toScreen(batch.fluidSmoke[c]);
+                f.rimColor[c] = toScreen(batch.fluidRimColor[c]);
+            }
+        }
+        // The mask adds up: red how much haze, green how much lens. The
+        // fluid field: red how much fluid, green how hot (see below).
+        const float maskR = pass == SpritePass::DistortionMask && !batch.distortionLens ? batch.distortion : 0.0f;
+        const float maskG = pass == SpritePass::DistortionMask && batch.distortionLens ? batch.distortion : 0.0f;
         const bool additive = maskPass || batch.blend == BlendMode::Additive;
         const bool onPlane = !frame.flat && batch.facing == Facing::Plane;
         // Lit particles carry their light on every corner (see Lighting.h).
@@ -263,8 +295,10 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
                                ? std::cos(std::min(batch.tilt, 89.0f) * 3.14159265f / 180.0f)
                                : 1.0f;
         const Image* picture =
-            images && batch.texture.valid() ? images->find(batch.texture) : nullptr;
-        const auto shape = picture ? kPictureShape : static_cast<float>(batch.shape);
+            !fieldPass && images && batch.texture.valid() ? images->find(batch.texture) : nullptr;
+        // In the fluid field every particle is a soft round dab, so they melt.
+        const auto shape = fieldPass ? static_cast<float>(SpriteShape::Soft)
+                                     : (picture ? kPictureShape : static_cast<float>(batch.shape));
         const int columns = batch.columns > 0 ? batch.columns : 1;
         const int rows = batch.rows > 0 ? batch.rows : 1;
         // Half a pixel in from each cell's edge, so smoothing never picks up
@@ -398,6 +432,16 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
             v.r = maskPass ? maskR * alpha : toScreen(p.r) * strength;
             v.g = maskPass ? maskG * alpha : toScreen(p.g) * strength;
             v.b = maskPass ? 0.0f : toScreen(p.b) * strength;
+            if (fieldPass) {
+                // How much fluid, and how hot: a particle's brightness is its heat.
+                const float heat = std::clamp(std::max({toScreen(p.r), toScreen(p.g), toScreen(p.b)}), 0.0f, 1.0f);
+                v.r = alpha;
+                v.g = alpha * heat;
+                centreX += static_cast<double>(px * alpha);
+                centreY += static_cast<double>(py * alpha);
+                centreWeight += static_cast<double>(alpha);
+                unitSum += static_cast<double>(scale * alpha);
+            }
             v.a = additive ? 0.0f : alpha;
             v.shape = shape;
             v.aaX = 1.0f / (lenX > 0.25f ? lenX : 0.25f);
@@ -513,7 +557,8 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
         // from its own picture, which stands in the list under an ID of its
         // own (see ShapeLibrary.h).
         const int shapeNumber = static_cast<int>(batch.shape);
-        const Id texture = picture ? batch.texture
+        const Id texture = fieldPass ? Id{}
+                           : picture ? batch.texture
                            : drawnFromPicture(shapeNumber, batch.shapeEdit)
                                  ? shapeTextureId(shapeNumber, batch.shapeEdit)
                                  : Id{};
@@ -524,6 +569,12 @@ void buildSharp(const RenderFrame& frame, const View& view, SpriteMesh& mesh, co
             mesh.runs.push_back(SpriteRun{texture, runStart, runEnd - runStart,
                                           maskPass ? BlendMode::Additive : batch.blend});
         }
+    }
+    if (fieldPass && centreWeight > 0.0) {
+        // The blast's middle: where its fluid is, weighed by how much.
+        mesh.fluid.centreX = static_cast<float>(centreX / centreWeight);
+        mesh.fluid.centreY = static_cast<float>(centreY / centreWeight);
+        mesh.fluid.unit = static_cast<float>(unitSum / centreWeight);
     }
 }
 

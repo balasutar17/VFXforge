@@ -15,6 +15,7 @@
 #include "vfx/editor/Picture.h"
 #include "vfx/editor/Impact.h"
 #include "vfx/editor/Distortion.h"
+#include "vfx/editor/Fluid.h"
 #include "vfx/editor/Presets.h"
 #include "vfx/editor/ShaderExport.h"
 #include "vfx/editor/ShaderPreview.h"
@@ -112,6 +113,12 @@ Picture draw(const Effect& effect, double time, const View& view) {
     buildSpriteMesh(frame, view, mesh);
     const int w = static_cast<int>(view.width), h = static_cast<int>(view.height);
     Picture picture = gImpacts ? drawPictureClear(mesh, w, h) : drawPicture(mesh, w, h);
+    // Toon fluid layers melt into one shape, laid over the rest.
+    if (hasFluid(frame)) {
+        SpriteMesh fieldMesh;
+        buildSpriteMesh(frame, view, fieldMesh, nullptr, SpritePass::FluidField);
+        composeFluid(picture, drawFluidField(fieldMesh, w, h), fieldMesh.fluid);
+    }
     // Distortion layers bend what the others drew.
     if (hasDistortion(frame)) {
         SpriteMesh maskMesh;

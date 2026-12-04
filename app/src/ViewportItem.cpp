@@ -1,5 +1,7 @@
 #include "ViewportItem.h"
 
+#include <QColor>
+
 #include <algorithm>
 #include <cmath>
 
@@ -70,6 +72,14 @@ void ViewportItem::setFollow(ViewportItem* follow) {
 void ViewportItem::setDistortionMask(bool on) {
     if (on != distortionMask_) {
         distortionMask_ = on;
+        emit followChanged();
+        update();
+    }
+}
+
+void ViewportItem::setFluidField(bool on) {
+    if (on != fluidField_) {
+        fluidField_ = on;
         emit followChanged();
         update();
     }
@@ -254,7 +264,7 @@ QSGNode* ViewportItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
     const vfx::editor::ImageSet* images = controller_ ? &controller_->session().images() : nullptr;
     // The distortion mask has no model: the model is part of what is bent.
     const std::shared_ptr<const vfx::editor::Model> model =
-        controller_ && !distortionMask_ ? controller_->model() : nullptr;
+        controller_ && !distortionMask_ && !fluidField_ ? controller_->model() : nullptr;
     const vfx::editor::View view = currentView();
 
     // The model, drawn again only when it, its place or the camera changes.
@@ -285,8 +295,36 @@ QSGNode* ViewportItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
 
     if (controller_ && width() > 0 && height() > 0) {
         vfx::editor::buildSpriteMesh(controller_->session().frame(), view, mesh_, images,
-                                     distortionMask_ ? vfx::editor::SpritePass::DistortionMask
-                                                     : vfx::editor::SpritePass::Colour);
+                                     fluidField_       ? vfx::editor::SpritePass::FluidField
+                                     : distortionMask_ ? vfx::editor::SpritePass::DistortionMask
+                                                       : vfx::editor::SpritePass::Colour);
+    }
+    if (fluidField_) {
+        // How the fluid is coloured, for the shader; sent over only when it changes.
+        const auto& f = mesh_.fluid;
+        const auto colour = [](const float c[3]) { return QVariant::fromValue(QColor::fromRgbF(c[0], c[1], c[2])); };
+        QVariantMap look;
+        look[QStringLiteral("on")] = f.on;
+        look[QStringLiteral("centreX")] = f.centreX;
+        look[QStringLiteral("centreY")] = f.centreY;
+        look[QStringLiteral("unit")] = f.unit;
+        look[QStringLiteral("erode")] = f.erode;
+        look[QStringLiteral("holes")] = f.holes;
+        look[QStringLiteral("rim")] = f.rim;
+        look[QStringLiteral("wobble")] = f.wobble;
+        look[QStringLiteral("core")] = colour(f.core);
+        look[QStringLiteral("body")] = colour(f.body);
+        look[QStringLiteral("smoke")] = colour(f.smoke);
+        look[QStringLiteral("rimColor")] = colour(f.rimColor);
+        if (look != fluidLook_) {
+            QMetaObject::invokeMethod(
+                this,
+                [this, look]() {
+                    fluidLook_ = look;
+                    emit fluidLookChanged();
+                },
+                Qt::QueuedConnection);
+        }
     }
     const int drawn = static_cast<int>(mesh_.drawn);
     if (drawn != drawnCount_) {

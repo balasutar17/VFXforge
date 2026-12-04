@@ -507,6 +507,33 @@ Registry::Registry() {
                   "angle: 0 faces you, higher is flatter. It still spins in its own plane, so a "
                   "turning ring stays a level oval. For magic circles, portals and shockwaves "
                   "on the floor. Not used when Align is set to movement."),
+        // Toon fluid: the layer's particles melt into one hand-drawn shape.
+        P("fluid", "Toon Fluid", ValueKind::Bool, Value(false))
+            .help("Melts this layer's particles together into one flowing shape, coloured in flat "
+                  "bands, as a hand-drawn 2D explosion is. Each particle's brightness is its heat: "
+                  "bright particles draw in the core colour, dimmer ones in the body colour, dark "
+                  "ones as smoke. The edges that face the blast keep a bright rim, burn holes "
+                  "open as it cools, and the cooling smoke wears away."),
+        P("fluidErode", "Fluid Wear Away", ValueKind::Float, num(0.5))
+            .range(0, 1).ui(0, 1)
+            .help("How much the cooling smoke thins and wears away, so the shape hollows out."),
+        P("fluidHoles", "Fluid Burn Holes", ValueKind::Float, num(0.4))
+            .range(0, 1).ui(0, 1)
+            .help("How many dark burn holes open in the shape as it cools."),
+        P("fluidRim", "Fluid Rim", ValueKind::Float, num(0.6))
+            .range(0, 1).ui(0, 1)
+            .help("How wide the bright rim is on the edges that face the middle of the blast."),
+        P("fluidWobble", "Fluid Wobble", ValueKind::Float, num(0.3))
+            .range(0, 1).ui(0, 1)
+            .help("How lumpy and hand-drawn the edges are. 0 is perfectly smooth."),
+        P("fluidCore", "Fluid Core Color", ValueKind::Color, Color{1.0, 0.92, 0.45, 1.0})
+            .help("The hottest part: the colour of the brightest particles."),
+        P("fluidBody", "Fluid Body Color", ValueKind::Color, Color{1.0, 0.33, 0.04, 1.0})
+            .help("The fire itself: the colour of the middle heat."),
+        P("fluidSmoke", "Fluid Smoke Color", ValueKind::Color, Color{0.07, 0.025, 0.018, 1.0})
+            .help("What it cools to: the colour of the dark particles and the burn holes."),
+        P("fluidRimColor", "Fluid Rim Color", ValueKind::Color, Color{1.0, 0.5, 0.08, 1.0})
+            .help("The bright edge that faces the blast."),
         P("hold", "Hold Frames", ValueKind::Float, num(0.0))
             .simple().unit("drawings per second").range(0, 60).ui(0, 24)
             .help("Shows this layer the way hand-drawn animation is shown: this many drawings a "

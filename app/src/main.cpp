@@ -696,6 +696,27 @@ int main(int argc, char* argv[]) {
                                 controller.play();
                                 controller.openPreset(QStringLiteral("ground-mist"));
                             }
+                            // Toon fluid: Arch Blast's fire drawn as one hand-drawn
+                            // shape by the graphics card (fluid.frag compiles and runs).
+                            {
+                                QTextStream fluidOut(&selfTest.report);
+                                selfTestStep(QStringLiteral("toon fluid"));
+                                controller.openPreset(QStringLiteral("arch-blast"));
+                                controller.pause();
+                                controller.seek(0.3);
+                                controller.tick(0.0);
+                                QTest::qWait(300);
+                                auto* effect = window->findChild<QQuickItem*>(QStringLiteral("fluidEffect"));
+                                const bool on = controller.hasFluid() && effect && effect->isVisible();
+                                const int shown = capture(window, selfTest, QStringLiteral("-fluid"), QStringLiteral("toon fluid"));
+                                fluidOut << "toon fluid: " << (on ? "on" : "OFF") << ", " << shown << " pixels lit\n";
+                                if (!on || (!software && shown < 500)) {
+                                    fluidOut << "FAIL: Arch Blast's toon fluid did not show\n";
+                                    selfTest.result = 1;
+                                }
+                                controller.play();
+                                controller.openPreset(QStringLiteral("ground-mist"));
+                            }
                             // The Photoshop link: a .psd as a layer's picture,
                             // then saved again (written aside and renamed over,
                             // as Photoshop does) and picked up on its own.

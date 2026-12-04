@@ -15,6 +15,7 @@ add_executable(vfx_editor_tests
     test_distortion.cpp
     test_lighting.cpp
     test_lights.cpp
+    test_fluid.cpp
     test_reference.cpp
     test_reference_lines.cpp
     test_session.cpp

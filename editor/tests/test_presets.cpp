@@ -10,6 +10,7 @@
 #include "vfx/Program.h"
 #include "vfx/Serialize.h"
 #include "vfx/Simulation.h"
+#include "vfx/editor/Fluid.h"
 #include "vfx/editor/Picture.h"
 #include "vfx/editor/CurveTools.h"
 #include "vfx/editor/Refine.h"
@@ -166,10 +167,18 @@ TEST_CASE("every preset shows something and stays within its limits", "[presets]
         simulation.extract(frame);
         SpriteMesh mesh;
         buildSpriteMesh(frame, viewOf(info, 240, 180), mesh);
-        CHECK(mesh.drawn > 0);
+        // Toon fluid layers are drawn in their own pass (vfx/editor/Fluid.h).
+        SpriteMesh fluid;
+        if (hasFluid(frame)) {
+            buildSpriteMesh(frame, viewOf(info, 240, 180), fluid, nullptr, SpritePass::FluidField);
+        }
+        CHECK(mesh.drawn + fluid.drawn > 0);
 
         // In the preview picture, a fair number of pixels are not background.
-        const Picture picture = drawPicture(mesh, 240, 180, ScreenColor{0, 0, 0});
+        Picture picture = drawPicture(mesh, 240, 180, ScreenColor{0, 0, 0});
+        if (fluid.fluid.on) {
+            composeFluid(picture, drawFluidField(fluid, 240, 180), fluid.fluid);
+        }
         int lit = 0;
         for (int y = 0; y < picture.height; ++y) {
             for (int x = 0; x < picture.width; ++x) {

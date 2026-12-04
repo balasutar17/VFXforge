@@ -1143,6 +1143,19 @@ void Simulation::extract(RenderFrame& frame) const {
         batch.glow = e.glow;
         batch.distortion = e.distortion;
         batch.distortionLens = e.distortionLens;
+        batch.fluid = e.fluid;
+        if (e.fluid) {
+            batch.fluidErode = e.fluidErode;
+            batch.fluidHoles = e.fluidHoles;
+            batch.fluidRim = e.fluidRim;
+            batch.fluidWobble = e.fluidWobble;
+            for (int c = 0; c < 3; ++c) {
+                batch.fluidCore[c] = e.fluidCore[c];
+                batch.fluidBody[c] = e.fluidBody[c];
+                batch.fluidSmoke[c] = e.fluidSmoke[c];
+                batch.fluidRimColor[c] = e.fluidRimColor[c];
+            }
+        }
         batch.lighting = e.lighting;
         if (e.lighting > 0.0f) {
             batch.lightAngle = e.lightAngle;

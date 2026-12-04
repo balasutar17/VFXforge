@@ -1268,6 +1268,49 @@ ApplicationWindow {
                                 Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
                             ]
                         }
+                        // Toon fluid: its layers drawn as soft dabs into a
+                        // field of half floats, then coloured in flat bands
+                        // by fluid.frag, as vfx/editor/Fluid.h does for frames.
+                        Viewport {
+                            id: fluidViewport
+                            objectName: "fluidViewport"
+                            anchors.fill: parent
+                            controller: app
+                            follow: viewport
+                            fluidField: true
+                            visible: app.hasFluid && viewport.visible
+                        }
+                        ShaderEffectSource {
+                            id: fluidSource
+                            sourceItem: fluidViewport
+                            format: ShaderEffectSource.RGBA16F
+                            hideSource: true
+                            live: fluidViewport.visible
+                            visible: false
+                        }
+                        ShaderEffect {
+                            objectName: "fluidEffect"
+                            anchors.fill: parent
+                            visible: fluidViewport.visible && fluidViewport.fluidLook.on === true
+                            property variant field: fluidSource
+                            property size itemSize: Qt.size(width, height)
+                            property point centre: Qt.point(fluidViewport.fluidLook.centreX || 0, fluidViewport.fluidLook.centreY || 0)
+                            property real unit: fluidViewport.fluidLook.unit || 1
+                            property real erode: fluidViewport.fluidLook.erode || 0
+                            property real holes: fluidViewport.fluidLook.holes || 0
+                            property real rim: fluidViewport.fluidLook.rim || 0
+                            property real wobble: fluidViewport.fluidLook.wobble || 0
+                            property color core: fluidViewport.fluidLook.core || "white"
+                            property color body: fluidViewport.fluidLook.body || "orange"
+                            property color smoke: fluidViewport.fluidLook.smoke || "black"
+                            property color rimColor: fluidViewport.fluidLook.rimColor || "orange"
+                            fragmentShader: "qrc:/shaders/fluid.frag.qsb"
+                            transform: [
+                                Translate { x: viewportArea.kickX; y: viewportArea.kickY },
+                                Rotation { origin.x: viewport.width / 2; origin.y: viewport.height / 2; angle: viewportArea.kickRoll }
+                            ]
+                        }
+
                         // The light past full, on its own, for the glow to spread wide.
                         ShaderEffect {
                             id: hotLight

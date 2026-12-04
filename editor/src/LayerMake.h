@@ -354,6 +354,21 @@ public:
         return *this;
     }
 
+    // Toon fluid (see vfx/editor/Fluid.h): the particles melt into one
+    // hand-drawn shape, coloured from this palette by their brightness.
+    Make& fluid(unsigned core, unsigned body, unsigned smoke, unsigned rim, double erode = 0.5, double holes = 0.4,
+                double rimWidth = 0.6, double wobble = 0.3) {
+        put("sprite", "fluid", true);
+        put("sprite", "fluidCore", hex(core, 1.0));
+        put("sprite", "fluidBody", hex(body, 1.0));
+        put("sprite", "fluidSmoke", hex(smoke, 1.0));
+        put("sprite", "fluidRimColor", hex(rim, 1.0));
+        put("sprite", "fluidErode", erode);
+        put("sprite", "fluidHoles", holes);
+        put("sprite", "fluidRim", rimWidth);
+        return put("sprite", "fluidWobble", wobble);
+    }
+
     // Lit as if it had volume (see vfx/editor/Lighting.h): this strongly,
     // from this angle (degrees, 90 from above), with an under light (the
     // glow of fire beneath) of this strength and colour.
