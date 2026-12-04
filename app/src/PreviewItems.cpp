@@ -7,8 +7,14 @@
 #include <cmath>
 #include <string>
 
+#include <QImage>
+#include <QQuickWindow>
+#include <QSGSimpleTextureNode>
+#include <QSGTexture>
+
 #include "SpriteNode.h"
 #include "vfx/Id.h"
+#include "vfx/editor/Fluid.h"
 #include "vfx/Metadata.h"
 #include "vfx/Program.h"
 #include "vfx/editor/Session.h"
@@ -121,12 +127,29 @@ void PresetPreview::advance(double seconds) {
     update();
 }
 
+namespace {
+
+// A card: its particles, and over them any toon fluid, coloured on the
+// processor at the card's size (as vfx/editor/Fluid.h does for frames).
+struct CardNode : QSGNode {
+    QSGNode* sprites = nullptr;
+    QSGSimpleTextureNode* fluid = nullptr;
+    std::unique_ptr<QSGTexture> fluidTexture;
+};
+
+}  // namespace
+
 QSGNode* PresetPreview::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
+    auto* root = static_cast<CardNode*>(old);
+    if (!root) {
+        root = new CardNode;
+    }
     mesh_.vertices.clear();
     mesh_.indices.clear();
     mesh_.drawn = 0;
-    if (simulation_ && width() > 0 && height() > 0) {
-        vfx::editor::View view;
+    vfx::editor::View view;
+    const bool drawn = simulation_ && width() > 0 && height() > 0;
+    if (drawn) {
         view.width = static_cast<float>(width());
         view.height = static_cast<float>(height());
         view.centerX = info_.viewX;
@@ -142,7 +165,50 @@ QSGNode* PresetPreview::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
         vfx::editor::buildSpriteMesh(frame_, view, mesh_);
     }
     // A card is small: shapes from the library are drawn from small pictures.
-    return updateSpriteNode(old, mesh_, nullptr, window(), 128, size());
+    QSGNode* sprites = updateSpriteNode(root->sprites, mesh_, nullptr, window(), 128, size());
+    if (sprites != root->sprites) {
+        if (root->sprites) {
+            root->removeChildNode(root->sprites);
+            delete root->sprites;
+        }
+        root->sprites = sprites;
+        if (sprites) {
+            root->prependChildNode(sprites);
+        }
+    }
+
+    const bool fluid = drawn && vfx::editor::hasFluid(frame_);
+    if (fluid && window()) {
+        vfx::editor::SpriteMesh field;
+        vfx::editor::buildSpriteMesh(frame_, view, field, nullptr, vfx::editor::SpritePass::FluidField);
+        const int w = static_cast<int>(std::lround(width())), h = static_cast<int>(std::lround(height()));
+        vfx::editor::Picture picture;
+        picture.width = w;
+        picture.height = h;
+        picture.rgba.assign(static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 4u, 0);
+        if (field.fluid.on) {
+            vfx::editor::composeFluid(picture, vfx::editor::drawFluidField(field, w, h), field.fluid);
+        }
+        const QImage pixels(picture.rgba.data(), w, h, w * 4, QImage::Format_RGBA8888);
+        QSGTexture* texture = window()->createTextureFromImage(
+            pixels.convertToFormat(QImage::Format_RGBA8888_Premultiplied), QQuickWindow::TextureHasAlphaChannel);
+        if (texture) {
+            if (!root->fluid) {
+                root->fluid = new QSGSimpleTextureNode;
+                root->appendChildNode(root->fluid);
+            }
+            texture->setFiltering(QSGTexture::Linear);
+            root->fluid->setTexture(texture);
+            root->fluid->setRect(QRectF(0, 0, width(), height()));
+            root->fluidTexture.reset(texture);  // the old one goes now that nothing uses it
+        }
+    } else if (root->fluid) {
+        root->removeChildNode(root->fluid);
+        delete root->fluid;
+        root->fluid = nullptr;
+        root->fluidTexture.reset();
+    }
+    return root;
 }
 
 // -------------------------------------------------------------- ShapeIcon
