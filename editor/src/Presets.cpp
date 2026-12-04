@@ -956,10 +956,6 @@ Effect flash(const IdSource& id, const char* name, unsigned halo, unsigned tint,
 }
 
 Effect goldFlash(const IdSource& id) { return flash(id, "Gold Flash", 0xff8a2a, 0xffd9a0, false); }
-Effect iceFlash(const IdSource& id) { return flash(id, "Ice Flash", 0x2f7dff, 0xbfe4ff, false); }
-Effect roseFlash(const IdSource& id) { return flash(id, "Rose Flash", 0xff3a8a, 0xffc4dc, true); }
-Effect violetFlash(const IdSource& id) { return flash(id, "Violet Flash", 0x7a3cff, 0xe2d0ff, false); }
-Effect emberFlash(const IdSource& id) { return flash(id, "Ember Flash", 0xc0401a, 0xffc890, true); }
 
 // ----------------------------------------------------------------- table
 
@@ -1987,32 +1983,6 @@ Effect goldOutline(const IdSource& id) {
     return e;
 }
 
-Effect rareOutline(const IdSource& id) {
-    Effect e = begin(id, "Rare Outline", 2.0);
-    Make line(id, "Blue line");
-    add(e, glowLine(line.path(symbolSquare()).fitTarget(), 0x6fc6ff, 0.05, 9.0, 0.85));
-    add(e, Make(id, "Crackle").path(symbolSquare()).fitTarget().band(0.06).rate(90).life(0.05, 0.09).speed(0, 0)
-               .size(0.35, 0.55).color(0xd6f0ff).gravity(0, 0).alongPath().look("zigzag").additive().glow(2.0).hold(15));
-    add(e, Make(id, "Arcs").path(symbolSquare()).fitTarget().padding(0.06).rate(14).life(0.06, 0.1).speed(0, 0)
-               .size(0.4, 0.7).turn(-30, 30).color(0x9fe0ff).gravity(0, 0).alongPath().look("bolt").additive().glow(2.0));
-    add(e, Make(id, "Halo").path(symbolSquare()).fitTarget().rate(500).life(0.3, 0.4).speed(0, 0).size(0.35, 0.45)
-               .color(0x1f7bff, 0.12).gravity(0, 0).fade({{0, 0}, {0.5, 1}, {1, 0}}).additive());
-    return e;
-}
-
-Effect epicOutline(const IdSource& id) {
-    Effect e = begin(id, "Epic Outline", 2.0);
-    Make line(id, "Violet line");
-    add(e, glowLine(line.path(symbolSquare()).fitTarget(), 0xd9a6ff, 0.05, 9.0, 0.85));
-    add(e, Make(id, "Smoke").path(symbolSquare()).fitTarget().rate(120).life(0.5, 0.9).speed(0.1, 0.3).sendOut()
-               .size(0.25, 0.4).turn(0, 360).color(0x9b4dff, 0.5).gravity(0, 0).spin(-60, 60)
-               .sizeOver({{0, 0.5}, {1, 1.5}}).fade({{0, 0}, {0.2, 0.7}, {1, 0}}).look("smoke").additive()
-               .turbulence(0.4, 0.5, 0.8));
-    add(e, Make(id, "Motes").path(symbolSquare()).fitTarget().rate(30).life(0.6, 1.0).speed(0.2, 0.5).sendOut()
-               .size(0.03, 0.06).color(0xf2dcff).gravity(0, 0.2).fade({{0, 1}, {1, 0}}).additive().glow(2.2));
-    return e;
-}
-
 Effect legendaryOutline(const IdSource& id) {
     Effect e = begin(id, "Legendary Outline", 2.0);
     Make line(id, "Hot line");
@@ -2117,7 +2087,6 @@ Effect electricFrame(const IdSource& id, const char* name, unsigned line, unsign
     return e;
 }
 Effect goldElectricFrame(const IdSource& id) { return electricFrame(id, "Gold Electric Frame", 0xffc23a, 0xfff0b0, 0xff8a1a); }
-Effect cyanElectricFrame(const IdSource& id) { return electricFrame(id, "Neon Electric Frame", 0x4fe8ff, 0xd8fbff, 0x1fb8ff); }
 
 // A frame of drifting smoke, in a colour.
 Effect smokeFrame(const IdSource& id, const char* name, unsigned line, unsigned smoke) {
@@ -2134,23 +2103,6 @@ Effect smokeFrame(const IdSource& id, const char* name, unsigned line, unsigned 
     return e;
 }
 Effect blueSmokeFrame(const IdSource& id) { return smokeFrame(id, "Blue Smoke Frame", 0x7fb8ff, 0x3f7fff); }
-Effect violetSmokeFrame(const IdSource& id) { return smokeFrame(id, "Violet Smoke Frame", 0xd6b8ff, 0x8f4dff); }
-
-Effect frameDrawOn(const IdSource& id) {
-    Effect e = begin(id, "Frame Trace", 2.0);
-    // The frame is drawn on from a corner in the first second, flashes, holds, fades.
-    const PointList frame{{{-1.1, 1.1}, {-1.1, -1.1}, {1.1, -1.1}, {1.1, 1.1}}};
-    add(e, Make(id, "Drawn line").path(frame).drawOn(1.0).from(0, 2.0).rate(700).life(2.0, 2.0).speed(0, 0)
-               .size(0.1, 0.12).color(0xffc85a).gravity(0, 0).alongPath()
-               .fade({{0, 1}, {0.5, 1}, {1, 0}}).look("glowbar").additive().glow(1.6));
-    add(e, Make(id, "Pen").path(frame).travel(1.0, 0.004).from(0, 1.0).rate(60).life(0.08, 0.1).speed(0, 0)
-               .size(0.45, 0.55).turn(0, 360).color(0xffffff).gravity(0, 0).look("starflash").additive().glow(2.0));
-    add(e, Make(id, "Shavings").path(frame).travel(1.0, 0.015).from(0, 1.0).rate(160).life(0.3, 0.5).speed(0.2, 0.6)
-               .toward(0, 1, 0, 180).size(0.02, 0.05).color(0xffe39a).gravity(0, -1.5).additive().glow(2.0));
-    add(e, Make(id, "Flash").from(1.0, 0.5).path(frame).burst(160).life(0.25, 0.35).speed(0, 0).size(0.35, 0.45)
-               .color(0xfff1c2, 0.6).gravity(0, 0).alongPath().fade({{0, 1}, {1, 0}}).look("glowbar").additive());
-    return e;
-}
 
 // A tall reel column lit from below, lightning rising through it.
 Effect lightningColumn(const IdSource& id, const char* name, unsigned fill, unsigned bolt, unsigned edge) {
@@ -2172,7 +2124,6 @@ Effect lightningColumn(const IdSource& id, const char* name, unsigned fill, unsi
     return e;
 }
 Effect cyanLightningColumn(const IdSource& id) { return lightningColumn(id, "Cyan Lightning Column", 0x1fc8d8, 0xd6fbff, 0x7ff0ff); }
-Effect goldLightningColumn(const IdSource& id) { return lightningColumn(id, "Gold Lightning Column", 0xff7a12, 0xfff2b0, 0xffd34a); }
 
 Effect lightPillars(const IdSource& id) {
     Effect e = begin(id, "Light Pillars", 2.0);
@@ -2400,36 +2351,6 @@ Effect fireBurst(const IdSource& id) {
     return toonBlast(id, b);
 }
 
-Effect iceBlast(const IdSource& id) {
-    ToonBlast b{"Ice Blast", 0xf0fcff, 0x4fb8ff, 0x16294a, 0xb0ecff, 0xc8f0ff, 0xe0f8ff};
-    b.puffs = 19;
-    b.heading = 70.0;
-    b.speedHigh = 3.8;
-    b.rise = 0.2;
-    b.spread = 150.0;
-    return toonBlast(id, b);
-}
-
-Effect arcaneBlast(const IdSource& id) {
-    ToonBlast b{"Arcane Blast", 0xffeaff, 0xb04cff, 0x241038, 0xff90ff, 0xe8b0ff, 0xf4d8ff};
-    b.puffs = 25;
-    b.spreadRadius = 0.85;
-    b.spread = 180.0;
-    b.rise = 0.4;
-    b.wobble = 0.5;
-    return toonBlast(id, b);
-}
-
-Effect toxicBlast(const IdSource& id) {
-    ToonBlast b{"Toxic Blast", 0xf6ffb8, 0x72dc2a, 0x1c2c10, 0xc8ff50, 0xd8ff90, 0xeaffb0};
-    b.puffs = 21;
-    b.heading = 110.0;
-    b.holes = 0.75;
-    b.wobble = 0.55;
-    b.rise = 0.5;
-    return toonBlast(id, b);
-}
-
 Effect electricBlast(const IdSource& id) {
     ToonBlast b{"Electric Blast", 0xffffff, 0x58c8ff, 0x101c3a, 0xe0f8ff, 0xd0eeff, 0xe8f8ff};
     b.spread = 180.0;
@@ -2471,26 +2392,6 @@ Effect dustPoof(const IdSource& id) {
     b.erode = 0.7;
     b.sparkStreaks = false;
     b.embers = 0;
-    return toonBlast(id, b);
-}
-
-Effect bubblyBlast(const IdSource& id) {
-    ToonBlast b{"Bubbly Blast", 0xfff6b0, 0xff7a20, 0x3c1a10, 0xffc040, 0xffe0a0, 0xfff0c0};
-    b.holes = 0.95;
-    b.wobble = 0.6;
-    b.puffs = 26;
-    b.sizeLow = 1.0;
-    b.sizeHigh = 1.6;
-    return toonBlast(id, b);
-}
-
-Effect mushroomBlast(const IdSource& id) {
-    ToonBlast b{"Mushroom Blast", 0xfff3a0, 0xff5a10, 0x2e140c, 0xffa030, 0xffd090, 0xfff0b0};
-    b.spread = 50.0;
-    b.speedLow = 4.5;
-    b.speedHigh = 9.0;
-    b.rise = 4.0;
-    b.puffs = 24;
     return toonBlast(id, b);
 }
 
@@ -2555,17 +2456,9 @@ Effect saber(const IdSource& id, const char* name, const SaberStyle& s) {
 }
 
 Effect saberBlue(const IdSource& id) { return saber(id, "Saber Blue", {0xe6f6ff, 0x2f8cff, 0.5, 0, 0, 0, 0.35, 0.0}); }
-Effect saberArc(const IdSource& id) { return saber(id, "Saber Arc Reactor", {0xffffff, 0x2f7bff, 0.45, 0xbfe6ff, 0, 0, 0.3, 0.2}); }
 Effect saberBurning(const IdSource& id) { return saber(id, "Saber Burning", {0xfff1c2, 0xff7a1a, 0.5, 0, 0xff7a1a, 0, 0.3, 0.2}); }
-Effect saberFirestorm(const IdSource& id) { return saber(id, "Saber Firestorm", {0xffffff, 0xff5a12, 0.55, 0, 0xff6a12, 0x8a2a10, 0.45, 0.5}); }
 Effect saberElectric(const IdSource& id) { return saber(id, "Saber Electric", {0xe6fbff, 0x1fb8ff, 0.4, 0xd6f6ff, 0, 0, 0.25, 0.3}); }
-Effect saberGreen(const IdSource& id) { return saber(id, "Saber Green Energy", {0xf0ffd6, 0x6fdc1f, 0.45, 0xc8ff6a, 0, 0, 0.3, 0.3}); }
-Effect saberNeon(const IdSource& id) { return saber(id, "Saber Neon", {0xffe0f4, 0xff2f9a, 0.55, 0, 0, 0, 0.3, 0.0}); }
 Effect saberNebula(const IdSource& id) { return saber(id, "Saber Nebula", {0xf2e0ff, 0x9a4dff, 0.4, 0, 0, 0x8a3dff, 0.4, 0.4}); }
-Effect saberSolar(const IdSource& id) { return saber(id, "Saber Solar", {0xffffff, 0xff9a1a, 0.6, 0xfff0b0, 0xffa21f, 0, 0.4, 0.4}); }
-Effect saberStarkiller(const IdSource& id) { return saber(id, "Saber Starkiller", {0xffe0e0, 0xff1f2f, 0.55, 0xff8a8a, 0, 0, 0.3, 0.6}); }
-Effect saberGhost(const IdSource& id) { return saber(id, "Saber Ghost", {0xd6e6ff, 0x3f5bff, 0.35, 0, 0, 0x3f6bff, 0.45, 0.6}); }
-Effect saberYellowSmoke(const IdSource& id) { return saber(id, "Saber Yellow Smoke", {0xfffad6, 0xffd21a, 0.45, 0, 0, 0xffc21a, 0.35, 0.4}); }
 
 // ------------------------------------------------- gameplay and UI, in 3D
 // The effects a game screen is built from, made to be seen from any side:
@@ -2779,11 +2672,6 @@ Effect gemClear(const IdSource& id, const char* name, unsigned deep, unsigned li
 }
 
 Effect gemClearRed(const IdSource& id) { return gemClear(id, "Red Gem Clear", 0xff2d4a, 0xffb3bf); }
-Effect gemClearBlue(const IdSource& id) { return gemClear(id, "Blue Gem Clear", 0x2b7bff, 0xb3d4ff); }
-Effect gemClearGreen(const IdSource& id) { return gemClear(id, "Green Gem Clear", 0x22c55e, 0xb6f5c8); }
-Effect gemClearYellow(const IdSource& id) { return gemClear(id, "Yellow Gem Clear", 0xffc61a, 0xfff0a8); }
-Effect gemClearPurple(const IdSource& id) { return gemClear(id, "Purple Gem Clear", 0x9b4dff, 0xdcc2ff); }
-Effect gemClearOrange(const IdSource& id) { return gemClear(id, "Orange Gem Clear", 0xff7a1a, 0xffcf9e); }
 
 // Two striped pieces swapped: beams along the row and the column at once.
 Effect crossBlast(const IdSource& id) {
@@ -3404,22 +3292,6 @@ Effect techPortal3d(const IdSource& id) {
     return e;
 }
 
-Effect chaosPortal3d(const IdSource& id) {
-    constexpr double D = 6.0;
-    Effect e = begin3d(id, "Chaos Portal 3D", D);
-    portalBody(e, id, D, 0xff4a2a, 0x66ff3d, 0xffb02a, 3.7);
-    add(e, upright(id, "Cracked ring", "shardring", D, 1.7, 4.3, 0xff8a3a, 1.0, -30, 0.2, 0.86, 1.8, 0.2));
-    add(e, Make(id, "Lightning").from(0.8, 4.4).rate(7).circle(1.9, true).at3(0, 1.7, 0).life(0.08, 0.16).speed(0, 0).size(1.6, 2.6)
-               .turn(0, 360).color(0xffe0a0).gravity(0, 0).look("arcjag").additive().glow(2.6));
-    add(e, Make(id, "Debris").from(0.8, 4.4).rate(9).circle(2.0, true).at3(0, 1.7, 0).life(1.8, 2.8).speed(0.2, 0.6).toward(0, 0, 0, 0)
-               .size(0.16, 0.34).turn(0, 360).color(0x5a3030).gravity(0, 0).orbit(-70).spin(-180, 180)
-               .fade({{0, 0}, {0.2, 1}, {0.8, 1}, {1, 0}}).look("rock"));
-    add(e, Make(id, "Embers").from(0.8, 4.4).rate(60).circle(1.8, true).at3(0, 1.7, 0).life(0.7, 1.3).speed(1.0, 2.6).toward(0, 1, 0, 120)
-               .size(0.04, 0.1).color(0xffb04a).gravity(0, -0.8).orbit(160).fade({{0, 1}, {1, 0}}).look("ember").additive().glow(2.4));
-    tools::smoothLoop(e);
-    return e;
-}
-
 // ---- Fish Swim
 
 Effect fishAround(const IdSource& id, const char* name, PointList path, double rounds, std::int64_t heads, unsigned colour,
@@ -3522,8 +3394,6 @@ Effect fireTrail3d(const IdSource& id) {
                .fade({{0, 0.5}, {1, 0}}).look("smoke"));
     return e;
 }
-
-
 
 // ---- 3D Frames and Shapes
 
@@ -3668,7 +3538,6 @@ Effect waterVortex3d(const IdSource& id) {
     return e;
 }
 
-
 const std::vector<Entry>& table() {
     static const std::vector<Entry> entries = {
         {describe("toon-puff", "Toon Puff", "Toon", "A hand-drawn style burst of puffy clouds.", 0, 0, 5.6f, 0.2), toonPuff},
@@ -3729,11 +3598,6 @@ const std::vector<Entry>& table() {
         {describe("collect-sparkle", "Collect Sparkle", "Match-3", "A piece arriving at its goal.", 0, 0, 4.4f, 0.12), collectSparkle},
         {describe("hint-glow", "Hint Glow", "Match-3", "A soft pulse with twinkles, to point at a move.", 0, 0, 4.4f, 0.6), hintGlow},
         {describe("gem-clear-red", "Red Gem Clear", "Gem Clears", "A red gem breaking into shards and facets.", 0, 0, 5, 0.12), gemClearRed},
-        {describe("gem-clear-blue", "Blue Gem Clear", "Gem Clears", "A blue gem breaking into shards and facets.", 0, 0, 5, 0.12), gemClearBlue},
-        {describe("gem-clear-green", "Green Gem Clear", "Gem Clears", "A green gem breaking into shards and facets.", 0, 0, 5, 0.12), gemClearGreen},
-        {describe("gem-clear-yellow", "Yellow Gem Clear", "Gem Clears", "A yellow gem breaking into shards and facets.", 0, 0, 5, 0.12), gemClearYellow},
-        {describe("gem-clear-purple", "Purple Gem Clear", "Gem Clears", "A purple gem breaking into shards and facets.", 0, 0, 5, 0.12), gemClearPurple},
-        {describe("gem-clear-orange", "Orange Gem Clear", "Gem Clears", "An orange gem breaking into shards and facets.", 0, 0, 5, 0.12), gemClearOrange},
         {describe("cross-blast", "Cross Blast", "Match-3 Specials", "Two striped pieces: beams along the row and the column at once.", 0, 0, 12, 0.15), crossBlast},
         {describe("area-blast", "Area Blast", "Match-3 Specials", "A wrapped piece clearing the 3 x 3 around it.", 0, 0, 8, 0.12), areaBlast},
         {describe("colour-bomb", "Colour Bomb", "Match-3 Specials", "A swirling orb zapping lightning to every piece of one colour.", 0, 0, 8.5f, 0.5), colourBomb},
@@ -3814,20 +3678,14 @@ const std::vector<Entry>& table() {
         {describe("impact-frames-3d", "Impact Frames 3D", "3D Combat", "A few held, hard frames of white and colour with lines and sparks on the strike.", 0, 1.4f, 4.5f, 0.05), impactFrames3d},
 
         {describe("gold-outline", "Gold Outline", "Symbol Outlines", "A golden line round the symbol, sparks running round it and glints.", 0, 0, 3.4f, 0.6), goldOutline},
-        {describe("rare-outline", "Rare Outline", "Symbol Outlines", "A blue outline crackling with electricity.", 0, 0, 3.4f, 0.6), rareOutline},
-        {describe("epic-outline", "Epic Outline", "Symbol Outlines", "A violet outline giving off smoke and motes.", 0, 0, 3.4f, 1.0), epicOutline},
         {describe("legendary-outline", "Legendary Outline", "Symbol Outlines", "A white-hot outline in flames, two comets racing round it.", 0, 0.2f, 3.8f, 0.6), legendaryOutline},
         {describe("outline-trace", "Outline Trace", "Symbol Outlines", "The outline is drawn round once by a spark, then glows and fades.", 0, 0, 3.4f, 0.7), outlineDrawOn},
         {describe("symbol-glitter", "Symbol Glitter", "Symbol Outlines", "Glitter and shimmer all over the symbol, inside its shape.", 0, 0, 3.4f, 1.0), symbolGlitter},
         {describe("fire-spark-frame", "Fire Spark Frame", "Energy Frames", "A tall frame of fire with sparkles and embers.", 0, 0, 4.0f, 1.0), fireSparkFrame},
         {describe("corner-fire-frame", "Corner Fire Frame", "Energy Frames", "Fireballs at the corners, fire along the edges, sparks running round.", 0, 0, 4.2f, 1.0), cornerFireFrame},
         {describe("gold-electric-frame", "Gold Electric Frame", "Energy Frames", "A square frame crackling with golden electricity.", 0, 0, 3.2f, 1.0), goldElectricFrame},
-        {describe("neon-electric-frame", "Neon Electric Frame", "Energy Frames", "A square frame crackling with cyan electricity.", 0, 0, 3.2f, 1.0), cyanElectricFrame},
         {describe("blue-smoke-frame", "Blue Smoke Frame", "Energy Frames", "A square frame wrapped in drifting blue smoke.", 0, 0, 3.2f, 1.5), blueSmokeFrame},
-        {describe("violet-smoke-frame", "Violet Smoke Frame", "Energy Frames", "A square frame wrapped in drifting violet smoke.", 0, 0, 3.2f, 1.5), violetSmokeFrame},
-        {describe("frame-trace", "Frame Trace", "Energy Frames", "A frame drawn on from a corner by a spark, then a flash.", 0, 0, 3.2f, 0.6), frameDrawOn},
         {describe("cyan-lightning-column", "Cyan Lightning Column", "Energy Frames", "A reel column lit from below, lightning rising through it.", 0, 0, 4.4f, 1.0), cyanLightningColumn},
-        {describe("gold-lightning-column", "Gold Lightning Column", "Energy Frames", "A reel column of fire-gold light and lightning.", 0, 0, 4.4f, 1.0), goldLightningColumn},
         {describe("light-pillars", "Light Pillars", "Energy Frames", "Two upright beams of light with swirls, as at a winning reel's sides.", 0, 0, 4.4f, 1.0), lightPillars},
         {describe("portal-gate", "Portal Gate", "Energy Frames", "A tall rounded gate of blue electricity with light running round it.", 0, 0, 3.8f, 1.0), portalGate},
         {describe("win-frame-flash", "Win Frame Flash", "Energy Frames", "A winning symbol's frame fills with light, flashes and settles.", 0, 0, 3.4f, 0.15), winFrameFlash},
@@ -3835,37 +3693,19 @@ const std::vector<Entry>& table() {
         {describe("comet-trail", "Comet Trail", "Energy Frames", "A comet running along an arc, trailing glitter.", 0, 0, 3.0f, 0.9), cometTrail},
         {describe("arch-blast", "Arch Blast", "2D Explosions", "A hand-drawn style explosion: one shape of fire that cools to smoke and hollows into an arch.", 0, 0.3f, 4.6f, 0.3), archBlast},
         {describe("fire-burst", "Fire Burst", "2D Explosions", "A round hand-drawn fireball that rises as it burns out.", 0, 0.4f, 4.4f, 0.3), fireBurst},
-        {describe("ice-blast", "Ice Blast", "2D Explosions", "A hand-drawn burst of frost: white core, icy blue, deep blue smoke.", 0, 0.2f, 4.6f, 0.3), iceBlast},
-        {describe("arcane-blast", "Arcane Blast", "2D Explosions", "A hand-drawn burst of purple magic with a pink rim.", 0, 0.2f, 4.6f, 0.3), arcaneBlast},
-        {describe("toxic-blast", "Toxic Blast", "2D Explosions", "A bubbling green hand-drawn blast full of burn holes.", 0, 0.3f, 4.6f, 0.3), toxicBlast},
         {describe("electric-blast", "Electric Blast", "2D Explosions", "A hand-drawn electric burst with lightning crawling round it.", 0, 0.2f, 4.8f, 0.25), electricBlast},
         {describe("energy-ring", "Energy Ring", "2D Explosions", "A hand-drawn ring of fire that bursts outward and leaves a hollow middle.", 0, 0, 5.2f, 0.3), energyRing},
         {describe("dust-poof", "Dust Poof", "2D Explosions", "A hand-drawn puff of dust for landings, hits and vanishing.", 0, 0.3f, 4.2f, 0.3), dustPoof},
-        {describe("bubbly-blast", "Bubbly Blast", "2D Explosions", "A lumpy hand-drawn blast that breaks into bubbles as it burns.", 0, 0.3f, 4.6f, 0.3), bubblyBlast},
-        {describe("mushroom-blast", "Mushroom Blast", "2D Explosions", "A hand-drawn blast thrown upward into a rising column.", 0, 1.2f, 5.6f, 0.35), mushroomBlast},
         {describe("lit-smoke-plume", "Lit Smoke Plume", "Lit Smoke", "A thick column of smoke, sunlit from above, its underside warmed by the fire.", 0, 2.2f, 6.0f, 2.5), litSmokePlume},
         {describe("fly-by-comet", "Fly-by Comet", "Keyframed", "A comet flying across on eased keys, its tail left behind in the air.", 0, 0, 5.0f, 0.9), flyByComet},
         {describe("sweeping-spray", "Sweeping Spray", "Keyframed", "A fountain turning from side to side, pulsing as it sweeps.", 0, 1.0f, 7.0f, 1.2), sweepingSpray},
         {describe("charge-up", "Charge Up", "Keyframed", "Energy gathers faster and brighter, holds, then lets go.", 0, 0, 5.0f, 1.25), chargeUp},
         {describe("saber-blue", "Saber Blue", "Sabers and Beams", "A clean blue blade of light.", 0, 0, 3.0f, 0.5), saberBlue},
-        {describe("saber-arc-reactor", "Saber Arc Reactor", "Sabers and Beams", "A white blade in blue glow, crackling.", 0, 0, 3.0f, 0.5), saberArc},
         {describe("saber-burning", "Saber Burning", "Sabers and Beams", "An orange blade licked by flames.", 0, 0, 3.0f, 0.5), saberBurning},
-        {describe("saber-firestorm", "Saber Firestorm", "Sabers and Beams", "A blade in a storm of fire and smoke.", 0, 0, 3.0f, 0.5), saberFirestorm},
         {describe("saber-electric", "Saber Electric", "Sabers and Beams", "A cyan blade crackling with electricity.", 0, 0, 3.0f, 0.5), saberElectric},
-        {describe("saber-green-energy", "Saber Green Energy", "Sabers and Beams", "A green blade of crackling energy.", 0, 0, 3.0f, 0.5), saberGreen},
-        {describe("saber-neon", "Saber Neon", "Sabers and Beams", "A pink neon blade.", 0, 0, 3.0f, 0.5), saberNeon},
         {describe("saber-nebula", "Saber Nebula", "Sabers and Beams", "A violet blade in drifting purple smoke.", 0, 0, 3.0f, 0.5), saberNebula},
-        {describe("saber-solar", "Saber Solar", "Sabers and Beams", "A white-hot blade with solar flames.", 0, 0, 3.0f, 0.5), saberSolar},
-        {describe("saber-starkiller", "Saber Starkiller", "Sabers and Beams", "An unstable red blade.", 0, 0, 3.0f, 0.5), saberStarkiller},
-        {describe("saber-ghost", "Saber Ghost", "Sabers and Beams", "A faint blue blade in ghostly haze.", 0, 0, 3.0f, 0.5), saberGhost},
-        {describe("saber-yellow-smoke", "Saber Yellow Smoke", "Sabers and Beams", "A yellow blade in golden smoke.", 0, 0, 3.0f, 0.5), saberYellowSmoke},
 
         {describe("gold-flash", "Gold Flash", "Flashes", "A burst of white spikes in a golden glow.", 0, 0, 5.6f, 0.08), goldFlash},
-        {describe("ice-flash", "Ice Flash", "Flashes", "A burst of white spikes in a blue glow.", 0, 0, 5.6f, 0.08), iceFlash},
-        {describe("rose-flash", "Rose Flash", "Flashes", "A pink burst with a ring breaking apart.", 0, 0, 5.6f, 0.12), roseFlash},
-        {describe("violet-flash", "Violet Flash", "Flashes", "A burst of white spikes in a violet glow.", 0, 0, 5.6f, 0.08), violetFlash},
-        {describe("ember-flash", "Ember Flash", "Flashes", "A hot orange burst with a breaking ring.", 0, 0, 5.6f, 0.12), emberFlash},
-
 
         {lookDown(describe("tech-ring-3d", "Tech Ring 3D", "Holographic Ring", "Layered cyan rings, ticks and nodes turning at different speeds over a scanning platform.", 0, 1.1f, 6.0f, 3.2), 34), techRing3d},
         {lookDown(describe("energy-ring-3d", "Energy Ring 3D", "Holographic Ring", "Violet and magenta arcs turning round a pulsing core, with waves spreading out.", 0, 0.9f, 6.2f, 3.2), 34), energyRing3d},
@@ -3878,7 +3718,6 @@ const std::vector<Entry>& table() {
         {lookDown(describe("slice-wave-3d", "Slice Wave 3D", "Energy Wave", "Crescent slices of fire-orange energy cutting across with a white edge and sparks.", 0, 1.2f, 8.5f, 1.2), 24), sliceWave3d},
         {lookDown(describe("magic-portal-3d", "Magic Portal 3D", "Vortex Portal", "A violet portal of swirling arms and runes, pulling sparks in with rocks drifting round it.", 0, 1.7f, 5.8f, 2.8), 18), magicPortal3d},
         {lookDown(describe("tech-portal-3d", "Tech Portal 3D", "Vortex Portal", "A cyan portal ringed by ticks, segments and nodes, with data motes.", 0, 1.7f, 5.8f, 2.8), 18), techPortal3d},
-        {lookDown(describe("chaos-portal-3d", "Chaos Portal 3D", "Vortex Portal", "A red and green portal that crackles with lightning, debris and embers.", 0, 1.7f, 5.8f, 2.8), 18), chaosPortal3d},
 
         {describe("fish-circle-3d", "Fish Circle 3D", "Fish Swim", "Two fish swimming round in a circle with bubbles and a wake.", 0, 1.5f, 5.0f, 1.0), fishCircle3d},
         {describe("fish-figure-eight-3d", "Fish Figure Eight 3D", "Fish Swim", "A pair of fish swimming a figure eight.", 0, 1.5f, 5.0f, 1.0), fishFigureEight3d},
@@ -3887,7 +3726,6 @@ const std::vector<Entry>& table() {
         {describe("energy-trail-3d", "Energy Trail 3D", "3D Trails", "A bright head leaving a long blue energy trail and sparkles.", 0, 1.4f, 6.0f, 0.9), energyTrail3d},
         {describe("sword-slash-trail-3d", "Sword Slash Trail 3D", "3D Trails", "A thin white slash trail with a sharp tail.", 0, 1.4f, 6.0f, 0.9), swordTrail3d},
         {describe("fire-trail-3d", "Fire Trail 3D", "3D Trails", "A hot head trailing flames.", 0, 1.4f, 6.0f, 0.9), fireTrail3d},
-
 
         {describe("hex-frame-3d", "Hex Frame 3D", "3D Frames", "A turning hexagon frame with a counter-turning one inside it.", 0, 1.6f, 4.5f, 1.0), hexFrame3d},
         {describe("diamond-frame-3d", "Diamond Frame 3D", "3D Frames", "A pink frame turning round a diamond.", 0, 1.6f, 4.5f, 1.0), diamondFrame3d},
@@ -3959,13 +3797,8 @@ const LibraryImpact kLibraryImpacts[] = {
     {"fire-blast", "Flash", 0.25, 0.5, 0.7, 0xfff1b0, 2, true},
     {"arch-blast", "Flash", 0.22, 0.45, 0.35, 0xffe8b0, 2, true},
     {"fire-burst", "Flash", 0.15, 0.35, 0.3, 0xfff0c0, 2, true},
-    {"ice-blast", "Flash", 0.18, 0.4, 0.35, 0xe0f8ff, 2, true},
-    {"arcane-blast", "Flash", 0.18, 0.4, 0.35, 0xf4d8ff, 2, true},
-    {"toxic-blast", "Flash", 0.18, 0.4, 0.3, 0xeaffc0, 2, true},
     {"electric-blast", "Flash", 0.2, 0.35, 0.5, 0xe8f8ff, 2, true},
     {"energy-ring", "Flash", 0.2, 0.4, 0.35, 0xfff4d0, 2, true},
-    {"bubbly-blast", "Flash", 0.2, 0.4, 0.3, 0xffe8b0, 2, true},
-    {"mushroom-blast", "Flash", 0.3, 0.55, 0.4, 0xffe0a0, 2, true},
     {"hit-impact", "Flash", 0.1, 0.2, 0.9, 0xffffff, 1, true},
     {"candy-bomb", "Burst", 0.15, 0.35, 0.0, 0xffffff, 1, true},
     {"area-blast", "Flash", 0.18, 0.4, 0.4, 0xfff4d0, 2, true},
@@ -4030,13 +3863,8 @@ const LibraryLight kLibraryLights[] = {
     {"fire-blast", "Flash", false, 0xff9a40, 3.5, 5.0, 0.5, 0.1},
     {"arch-blast", "Flash", false, 0xff9a40, 3.0, 5.0, 0.6, 0.1},
     {"fire-burst", "Flash", false, 0xffb050, 2.5, 4.0, 0.6, 0.1},
-    {"ice-blast", "Flash", false, 0x80d0ff, 3.0, 5.0, 0.6, 0.05},
-    {"arcane-blast", "Flash", false, 0xc070ff, 3.0, 5.0, 0.6, 0.1},
-    {"toxic-blast", "Flash", false, 0x90ff50, 2.5, 4.5, 0.6, 0.15},
     {"electric-blast", "Flash", false, 0xa0e0ff, 3.5, 5.0, 0.35, 0.6},
     {"energy-ring", "Flash", false, 0xffc050, 3.0, 5.5, 0.5, 0.05},
-    {"bubbly-blast", "Flash", false, 0xff9a40, 3.0, 5.0, 0.6, 0.1},
-    {"mushroom-blast", "Flash", false, 0xff9040, 4.0, 6.0, 0.8, 0.1},
     {"explosion-3d", "Flash", false, 0xffa050, 4.0, 7.0, 0.7, 0.15},
     {"meteor-strike-3d", "Impact flash", false, 0xffa860, 4.0, 8.0, 0.8, 0.15},
     {"lightning-strike", "Glow", false, 0xbfd4ff, 4.0, 6.0, 0.25, 0.6},

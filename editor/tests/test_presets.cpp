@@ -455,11 +455,11 @@ TEST_CASE("the eight 3D families added in 0.40 each hold three distinct presets"
             }
             CHECK(layerNames.insert(signature).second);  // no two are the same recipe
         }
-        CHECK(count == 3);
+        CHECK(count == (std::string(family) == "Vortex Portal" ? 2 : 3));
     }
 }
 
-TEST_CASE("the four sci-fi families each hold three built-up, distinct presets", "[presets]") {
+TEST_CASE("the four sci-fi families each hold built-up, distinct presets", "[presets]") {
     for (const char* family : {"Holographic Ring", "Scanning Beam", "Energy Wave", "Vortex Portal"}) {
         INFO(family);
         int count = 0;
@@ -480,7 +480,7 @@ TEST_CASE("the four sci-fi families each hold three built-up, distinct presets",
             }
             CHECK(recipes.insert(signature).second);
         }
-        CHECK(count == 3);
+        CHECK(count == (std::string(family) == "Vortex Portal" ? 2 : 3));
     }
 }
 

@@ -50,17 +50,14 @@ with the handles (a Path's points move with it).
 **Preview.** Top of the viewport: *Both / Effect / Target* (when there is a
 target) and the background: Dark, Black, White, Checker.
 
-**Presets** (32 new):
-- *Symbol Outlines* (follow the target): Gold, Rare (electric blue), Epic
-  (violet smoke), Legendary (fire, comets), Outline Trace (drawn on by a
-  spark), Symbol Glitter (fills the shape).
+**Presets** (32 at first; look-alike colour versions were later removed, as a
+colour is changed on the layer):
+- *Symbol Outlines* (follow the target): Gold, Legendary (fire, comets),
+  Outline Trace (drawn on by a spark), Symbol Glitter (fills the shape).
 - *Energy Frames*, after Bala's frame sheet: Fire Spark Frame, Corner Fire
-  Frame, Gold and Neon Electric Frames, Blue and Violet Smoke Frames, Frame
-  Trace, Cyan and Gold Lightning Columns, Light Pillars, Portal Gate, Win
-  Frame Flash, Sun Orb, Comet Trail.
-- *Sabers and Beams*, after the saber sheet: Blue, Arc Reactor, Burning,
-  Firestorm, Electric, Green Energy, Neon, Nebula, Solar, Starkiller, Ghost,
-  Yellow Smoke.
+  Frame, Gold Electric Frame, Blue Smoke Frame, Cyan Lightning Column, Light
+  Pillars, Portal Gate, Win Frame Flash, Sun Orb, Comet Trail.
+- *Sabers and Beams*, after the saber sheet: Blue, Burning, Electric, Nebula.
 
 **Export.** PNG frames with see-through backgrounds, the sprite sheet and
 Unity, as before; the target is not drawn into them. In Unity a Path is

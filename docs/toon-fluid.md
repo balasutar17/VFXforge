@@ -20,7 +20,7 @@ Turn a layer into one with **Toon Fluid** in its sprite settings.
 
 ## In the library
 
-The **2D Explosions** category: Arch Blast, Fire Burst, Ice Blast, Arcane Blast, Toxic Blast, Electric Blast (with lightning crawling round it), Energy Ring, Dust Poof, Bubbly Blast and Mushroom Blast. Each has a flash behind it, streaks that fly out first, embers, a camera impact and an effect light.
+The **2D Explosions** category: Arch Blast, Fire Burst, Electric Blast (with lightning crawling round it), Energy Ring and Dust Poof. For another colour (ice, arcane, toxic), change the four Fluid colours on the Fire layer. Each has a flash behind it, streaks that fly out first, embers, a camera impact and an effect light.
 
 ## In the preview and exports
 
