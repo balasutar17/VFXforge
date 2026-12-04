@@ -12,6 +12,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     vec2 itemSize;     // the viewport, in its own pixels
+    vec2 textureSizePx; // the field, in its own pixels
     vec2 centre;       // the blast's middle, in the viewport's pixels
     float unit;        // pixels a world unit
     float erode;
@@ -33,28 +34,23 @@ const float kEdgeCooling = 0.3;
 const float kEdgeReach = 2.2;
 const float kHollowReach = 2.2;
 
-float hashCell(int i, int j) {
-    uint h = uint(i) * 0x27d4eb2du ^ uint(j) * 0x165667b1u;
-    h ^= h >> 15u;
-    h *= 0x85ebca6bu;
-    h ^= h >> 13u;
-    h *= 0xc2b2ae35u;
-    h ^= h >> 16u;
-    return float(h & 0xffffffu) / 16777215.0;
-}
+// Whole-number hashing in floats, as editor/src/Fluid.cpp does (OpenGL ES 2
+// has no integer arithmetic).
+float wrap289(float x) { return x - 289.0 * floor((x + 0.5) / 289.0); }
+float permute(float x) { return wrap289((x * 34.0 + 1.0) * x); }
+float hashCell(float i, float j) { return permute(wrap289(permute(wrap289(i)) + wrap289(j))) / 288.0; }
 
 float noise(vec2 p) {
     vec2 f = floor(p);
-    ivec2 c = ivec2(f);
     vec2 t = p - f;
     t = t * t * (3.0 - 2.0 * t);
-    float a = hashCell(c.x, c.y), b = hashCell(c.x + 1, c.y);
-    float d = hashCell(c.x, c.y + 1), e = hashCell(c.x + 1, c.y + 1);
+    float a = hashCell(f.x, f.y), b = hashCell(f.x + 1.0, f.y);
+    float d = hashCell(f.x, f.y + 1.0), e = hashCell(f.x + 1.0, f.y + 1.0);
     return a + (b - a) * t.x + (d - a) * t.y + (a - b - d + e) * t.x * t.y;
 }
 
 void main() {
-    vec2 texel = 1.0 / vec2(textureSize(field, 0));
+    vec2 texel = 1.0 / textureSizePx;
     vec4 here = texture(field, qt_TexCoord0);
     float density = here.r;
     if (!(density > 0.02)) {

@@ -42,7 +42,7 @@ inline constexpr float kFluidEdgeReach = 2.2f;
 // How far from the blast's middle (units) the wearing away starts first.
 inline constexpr float kFluidHollowReach = 2.2f;
 
-// Smooth noise, 0 to 1, about one bump a unit. Integer hashing, so the
+// Smooth noise, 0 to 1, about one bump a unit. Whole-number hashing in floats, so the
 // shader gets exactly the same lumps.
 float fluidNoise(float x, float y);
 

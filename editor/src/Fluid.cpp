@@ -7,15 +7,13 @@ namespace vfx::editor {
 
 namespace {
 
-float hashCell(int i, int j) {
-    std::uint32_t h = static_cast<std::uint32_t>(i) * 0x27d4eb2du ^ static_cast<std::uint32_t>(j) * 0x165667b1u;
-    h ^= h >> 15;
-    h *= 0x85ebca6bu;
-    h ^= h >> 13;
-    h *= 0xc2b2ae35u;
-    h ^= h >> 16;
-    return static_cast<float>(h & 0xffffffu) / 16777215.0f;
-}
+// Whole numbers 0 to 288, by a permutation polynomial: every step stays a
+// whole number well inside what a float holds exactly, so a shader without
+// integer arithmetic (OpenGL ES 2) gets exactly the same lumps.
+float wrap289(float x) { return x - 289.0f * std::floor((x + 0.5f) / 289.0f); }
+float permute(float x) { return wrap289((x * 34.0f + 1.0f) * x); }
+
+float hashCell(float i, float j) { return permute(wrap289(permute(wrap289(i)) + wrap289(j))) / 288.0f; }
 
 float smooth(float t) { return t * t * (3.0f - 2.0f * t); }
 
@@ -28,9 +26,9 @@ float smoothstep(float a, float b, float x) {
 
 float fluidNoise(float x, float y) {
     const float fx = std::floor(x), fy = std::floor(y);
-    const int i = static_cast<int>(fx), j = static_cast<int>(fy);
     const float u = smooth(x - fx), v = smooth(y - fy);
-    const float a = hashCell(i, j), b = hashCell(i + 1, j), c = hashCell(i, j + 1), d = hashCell(i + 1, j + 1);
+    const float a = hashCell(fx, fy), b = hashCell(fx + 1.0f, fy), c = hashCell(fx, fy + 1.0f),
+                d = hashCell(fx + 1.0f, fy + 1.0f);
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 

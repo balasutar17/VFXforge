@@ -1283,6 +1283,9 @@ ApplicationWindow {
                         ShaderEffectSource {
                             id: fluidSource
                             sourceItem: fluidViewport
+                            // Set, so the shader knows how far one pixel of it is.
+                            textureSize: Qt.size(Math.max(1, Math.round(fluidViewport.width * Screen.devicePixelRatio)),
+                                                 Math.max(1, Math.round(fluidViewport.height * Screen.devicePixelRatio)))
                             format: ShaderEffectSource.RGBA16F
                             hideSource: true
                             live: fluidViewport.visible
@@ -1294,6 +1297,7 @@ ApplicationWindow {
                             visible: fluidViewport.visible && fluidViewport.fluidLook.on === true
                             property variant field: fluidSource
                             property size itemSize: Qt.size(width, height)
+                            property size textureSizePx: fluidSource.textureSize
                             property point centre: Qt.point(fluidViewport.fluidLook.centreX || 0, fluidViewport.fluidLook.centreY || 0)
                             property real unit: fluidViewport.fluidLook.unit || 1
                             property real erode: fluidViewport.fluidLook.erode || 0
