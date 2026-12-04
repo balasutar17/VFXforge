@@ -1,0 +1,10 @@
+commit:      d9a6025583b1585cee91989ac6ca92d0ba54fcf8
+run:         https://github.com/balasutar17/VFXforge/actions/runs/47317457329
+core:        success
+sanitizers:  success
+unity:       success
+app-linux:   success
+app-mac:     success
+app-windows: success
+app-ios:     success
+app-ipad:    success

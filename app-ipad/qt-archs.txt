@@ -1,0 +1,4 @@
+fatal error: /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo: can't map input file: /Users/runner/Qt/6.10.1/ios/lib/cmake/Qt6Core (Invalid argument)
+fatal error: /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo: can't figure out the architecture type of: /Users/runner/Qt/6.10.1/ios/lib/cmake/Qt6Core/Qt6CoreTargets-release.cmake
+fatal error: /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo: can't figure out the architecture type of: /Users/runner/Qt/6.10.1/ios/lib/cmake/Qt6Core/Qt6CoreResourceInit.in.cpp
+Architectures in the fat file: /Users/runner/Qt/6.10.1/ios/plugins/imageformats/objects-Debug/QGifPlugin_init/QGifPlugin_init.cpp.o are: x86_64 arm64 

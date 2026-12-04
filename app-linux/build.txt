@@ -1,0 +1,271 @@
+[  1%] Running qmlimportscanner for vfxforge
+[  1%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Blend.cpp.o
+[  2%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Clock.cpp.o
+[  3%] Building CXX object core/CMakeFiles/vfx_core.dir/src/CommandStack.cpp.o
+[  3%] Built target vfxforge_qmlimportscan
+[  4%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Commands.cpp.o
+[  5%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Compile.cpp.o
+[  6%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Keyframes.cpp.o
+[  7%] Building CXX object core/CMakeFiles/vfx_core.dir/src/DetMath.cpp.o
+[  8%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Document.cpp.o
+[  9%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Effect.cpp.o
+[ 10%] Building CXX object core/CMakeFiles/vfx_core.dir/src/FileIO.cpp.o
+[ 11%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Id.cpp.o
+[ 13%] Building CXX object core/CMakeFiles/vfx_core.dir/src/JsonWriter.cpp.o
+[ 14%] Building CXX object core/CMakeFiles/vfx_core.dir/src/MeshData.cpp.o
+[ 15%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Metadata.cpp.o
+[ 16%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Path.cpp.o
+[ 17%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Serialize.cpp.o
+[ 18%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Simulation.cpp.o
+[ 19%] Building CXX object core/CMakeFiles/vfx_core.dir/src/MotionBlur.cpp.o
+[ 20%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Templates.cpp.o
+[ 21%] Building CXX object core/CMakeFiles/vfx_core.dir/src/Value.cpp.o
+[ 22%] Linking CXX static library libvfx_core.a
+[ 22%] Built target vfx_core
+[ 23%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Archive.cpp.o
+[ 25%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Audio.cpp.o
+[ 26%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Blend.cpp.o
+[ 27%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Budget.cpp.o
+[ 28%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Psd.cpp.o
+[ 29%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Impact.cpp.o
+[ 30%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Lights.cpp.o
+[ 31%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Fluid.cpp.o
+[ 32%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Distortion.cpp.o
+[ 33%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Frames.cpp.o
+[ 34%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Image.cpp.o
+[ 35%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/MeshAnalysis.cpp.o
+[ 36%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/MeshVfx.cpp.o
+[ 38%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Model.cpp.o
+/home/runner/work/VFXforge/VFXforge/editor/src/MeshVfx.cpp:46:7: warning: ‘float vfx::editor::{anonymous}::totalLength(const std::vector<vfx::MeshSegment>&)’ defined but not used [-Wunused-function]
+   46 | float totalLength(const std::vector<MeshSegment>& s) {
+      |       ^~~~~~~~~~~
+[ 39%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Picture.cpp.o
+[ 40%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Compare.cpp.o
+[ 41%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/CurveTools.cpp.o
+[ 42%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/EffectTools.cpp.o
+[ 43%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Presets.cpp.o
+[ 44%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Reconstruct.cpp.o
+[ 45%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Refine.cpp.o
+[ 46%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Reference.cpp.o
+[ 47%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ReferenceGround.cpp.o
+[ 48%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ReferenceStill.cpp.o
+[ 50%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ReferenceLines.cpp.o
+[ 51%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ReferenceSheet.cpp.o
+[ 52%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ReferenceTime.cpp.o
+[ 53%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Session.cpp.o
+[ 54%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Transform.cpp.o
+[ 55%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Selection.cpp.o
+[ 56%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Silhouette.cpp.o
+[ 57%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ShapeLibrary.cpp.o
+[ 58%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/Shapes.cpp.o
+[ 59%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/SoundLibrary.cpp.o
+[ 60%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/SpriteMesh.cpp.o
+[ 61%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/UnityExport.cpp.o
+[ 63%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ShaderLib.cpp.o
+[ 64%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ShaderPreview.cpp.o
+[ 65%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ShaderExport.cpp.o
+[ 66%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/ShaderAi.cpp.o
+[ 67%] Building CXX object editor/CMakeFiles/vfx_editor.dir/ShaderCoreText.cpp.o
+[ 68%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/UserLibrary.cpp.o
+[ 69%] Building CXX object editor/CMakeFiles/vfx_editor.dir/src/UnrealExport.cpp.o
+[ 70%] Building CXX object editor/CMakeFiles/vfx_editor.dir/UnityFiles.cpp.o
+[ 71%] Building CXX object editor/CMakeFiles/vfx_editor.dir/UnrealFiles.cpp.o
+[ 72%] Linking CXX static library libvfx_editor.a
+[ 72%] Built target vfx_editor
+[ 72%] Built target vfxforge_autogen_timestamp_deps
+[ 73%] Automatic MOC for target vfxforge
+[ 73%] Built target vfxforge_autogen
+[ 75%] Generating .qsb/shaders/sprite.vert.qsb
+[ 76%] Generating .qsb/shaders/sprite.frag.qsb
+[ 77%] Generating .qsb/shaders/image.frag.qsb
+[ 78%] Generating .qsb/shaders/distort.frag.qsb
+[ 80%] Generating .qsb/shaders/tonemap.frag.qsb
+[ 80%] Generating .qsb/shaders/hotlight.frag.qsb
+[ 81%] Generating .qsb/shaders/lit.frag.qsb
+[ 83%] Generating .qsb/shaders/fluid.frag.qsb
+[ 83%] Generating .qsb/shaders/pool.frag.qsb
+[ 84%] Running rcc for resource vfxforge_qml
+[ 85%] Running rcc for resource vfxforge_shaders
+[ 86%] Building CXX object app/CMakeFiles/vfxforge.dir/vfxforge_autogen/mocs_compilation.cpp.o
+[ 88%] Building CXX object app/CMakeFiles/vfxforge.dir/src/main.cpp.o
+[ 89%] Building CXX object app/CMakeFiles/vfxforge.dir/src/AppController.cpp.o
+[ 90%] Building CXX object app/CMakeFiles/vfxforge.dir/src/AudioPlayer.cpp.o
+[ 91%] Building CXX object app/CMakeFiles/vfxforge.dir/src/PreviewItems.cpp.o
+/home/runner/work/VFXforge/VFXforge/app/src/AppController.cpp: In member function ‘void AppController::rebuildControls()’:
+/home/runner/work/VFXforge/VFXforge/app/src/AppController.cpp:791:39: warning: declaration of ‘number’ shadows a previous local [-Wshadow]
+  791 |                             const int number = vfx::editor::shapeNumber(option);
+      |                                       ^~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/AppController.cpp:679:33: note: shadowed declaration is here
+  679 |                 if (const auto* number = std::get_if<double>(&c.value)) {
+      |                                 ^~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:477:35: warning: declaration of ‘lit’ shadows a previous local [-Wshadow]
+  477 |                         const int lit = capture(window, selfTest, QStringLiteral("-target"),
+      |                                   ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:289:23: note: shadowed declaration is here
+  289 |             const int lit = capture(window, selfTest, QStringLiteral("-library"), QStringLiteral("the library"));
+      |                       ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:491:39: warning: declaration of ‘lit’ shadows a previous local [-Wshadow]
+  491 |                             const int lit = capture(window, selfTest, QStringLiteral("-shader"), QStringLiteral("the Shader tab"));
+      |                                       ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:477:35: note: shadowed declaration is here
+  477 |                         const int lit = capture(window, selfTest, QStringLiteral("-target"),
+      |                                   ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:531:43: warning: declaration of ‘before’ shadows a previous local [-Wshadow]
+  531 |                                 const int before = controller.budget().value(QStringLiteral("grade")).toInt();
+      |                                           ^~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:308:27: note: shadowed declaration is here
+  308 |                 const int before = static_cast<int>(controller.session().effect().layers.size());
+      |                           ^~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:725:47: warning: declaration of ‘folder’ shadows a previous local [-Wshadow]
+  725 |                                 const QString folder = QDir::temp().filePath(QStringLiteral("vfxforge-link-test"));
+      |                                               ^~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:503:43: note: shadowed declaration is here
+  503 |                             const QString folder = scratch + QStringLiteral("/Unity Project/Assets/VFXForge/Shaders/Hologram_Globe/");
+      |                                           ^~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:780:44: warning: declaration of ‘saved’ shadows a previous local [-Wshadow]
+  780 |                                 const bool saved = sheet.save(QDir(inbox).filePath(QStringLiteral("sent-flame_4x2.png")));
+      |                                            ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:500:40: note: shadowed declaration is here
+  500 |                             const bool saved = shaderStudio.saveAs(QUrl::fromLocalFile(scratch + QStringLiteral("/globe")));
+      |                                        ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:939:49: warning: declaration of ‘top’ shadows a previous local [-Wshadow]
+  939 |                                     QQuickItem* top = topAt(window->contentItem()->parentItem() ? window->contentItem()->parentItem()
+      |                                                 ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:462:28: note: shadowed declaration is here
+  462 |                     double top = -1e9;
+      |                            ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1380:38: warning: declaration of ‘shown’ shadows a previous local [-Wshadow]
+ 1380 |                             QVariant shown;
+      |                                      ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1222:27: note: shadowed declaration is here
+ 1222 |                 const int shown = capture(window, selfTest, QStringLiteral("-ground"), QStringLiteral("a ground preset"));
+      |                           ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1424:47: warning: declaration of ‘shown’ shadows a previous local [-Wshadow]
+ 1424 |                                     const int shown = capture(window, selfTest, QStringLiteral("-motion"),
+      |                                               ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1380:38: note: shadowed declaration is here
+ 1380 |                             QVariant shown;
+      |                                      ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1436:50: warning: declaration of ‘smooth’ shadows a previous local [-Wshadow]
+ 1436 |                                     const double smooth = row(QStringLiteral("Hold Frames")).value(QStringLiteral("value")).toDouble();
+      |                                                  ^~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1343:34: note: shadowed declaration is here
+ 1343 |                             bool smooth = false;
+      |                                  ^~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1450:46: warning: declaration of ‘panel’ shadows a previous local [-Wshadow]
+ 1450 |                                     QObject* panel = window->findChild<QObject*>(QStringLiteral("controlsPanel"));
+      |                                              ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1379:38: note: shadowed declaration is here
+ 1379 |                             QObject* panel = window->findChild<QObject*>(QStringLiteral("controlsPanel"));
+      |                                      ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1484:71: warning: declaration of ‘found’ shadows a previous local [-Wshadow]
+ 1484 |                                                     const QVariantMap found = item.toMap();
+      |                                                                       ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1454:50: note: shadowed declaration is here
+ 1454 |                                         QVariant found;
+      |                                                  ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1489:68: warning: declaration of ‘offered’ shadows a previous local [-Wshadow]
+ 1489 |                                                 const QVariantList offered = shapeRow.value(QStringLiteral("options")).toList();
+      |                                                                    ^~~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1434:47: note: shadowed declaration is here
+ 1434 |                                     const int offered = static_cast<int>(controller.motionChanges().size());
+      |                                               ^~~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1491:63: warning: declaration of ‘drawn’ shadows a previous local [-Wshadow]
+ 1491 |                                                 const QString drawn = shapeRow.value(QStringLiteral("value")).toString();
+      |                                                               ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1347:39: note: shadowed declaration is here
+ 1347 |                             const int drawn = static_cast<int>(controller.curveLine(sizeCurve, popped).size());
+      |                                       ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1503:58: warning: declaration of ‘found’ shadows a previous local [-Wshadow]
+ 1503 |                                                 QVariant found;
+      |                                                          ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1454:50: note: shadowed declaration is here
+ 1454 |                                         QVariant found;
+      |                                                  ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1511:59: warning: declaration of ‘lit’ shadows a previous local [-Wshadow]
+ 1511 |                                                 const int lit = capture(window, selfTest, QStringLiteral("-shapes"),
+      |                                                           ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1203:23: note: shadowed declaration is here
+ 1203 |             const int lit = capture(window, selfTest, QStringLiteral("-picture"), QStringLiteral("a painted sprite sheet"));
+      |                       ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1526:64: warning: declaration of ‘shapeRow’ shadows a previous local [-Wshadow]
+ 1526 |                                                     const auto shapeRow = [&]() {
+      |                                                                ^~~~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1482:61: note: shadowed declaration is here
+ 1482 |                                                 QVariantMap shapeRow;
+      |                                                             ^~~~~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1531:69: warning: declaration of ‘row’ shadows a previous local [-Wshadow]
+ 1531 |                                                         QVariantMap row;
+      |                                                                     ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1403:48: note: shadowed declaration is here
+ 1403 |                                     const auto row = [&](const QString& label) {
+      |                                                ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1533:79: warning: declaration of ‘found’ shadows a previous local [-Wshadow]
+ 1533 |                                                             const QVariantMap found = item.toMap();
+      |                                                                               ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1503:58: note: shadowed declaration is here
+ 1503 |                                                 QVariant found;
+      |                                                          ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1574:66: warning: declaration of ‘found’ shadows a previous local [-Wshadow]
+ 1574 |                                                         QVariant found;
+      |                                                                  ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1503:58: note: shadowed declaration is here
+ 1503 |                                                 QVariant found;
+      |                                                          ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1583:71: warning: declaration of ‘lit’ shadows a previous local [-Wshadow]
+ 1583 |                                                             const int lit = capture(window, selfTest, QStringLiteral("-shape-edit"),
+      |                                                                       ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1511:59: note: shadowed declaration is here
+ 1511 |                                                 const int lit = capture(window, selfTest, QStringLiteral("-shapes"),
+      |                                                           ^~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp: In lambda function:
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1606:75: warning: declaration of ‘shown’ shadows a previous local [-Wshadow]
+ 1606 |                                                                 const int shown = capture(window, selfTest, QStringLiteral("-model"),
+      |                                                                           ^~~~~
+/home/runner/work/VFXforge/VFXforge/app/src/main.cpp:1424:47: note: shadowed declaration is here
+ 1424 |                                     const int shown = capture(window, selfTest, QStringLiteral("-motion"),
+      |                                               ^~~~~
+[ 92%] Building CXX object app/CMakeFiles/vfxforge.dir/src/ReferenceController.cpp.o
+[ 93%] Building CXX object app/CMakeFiles/vfxforge.dir/src/ShaderAssistant.cpp.o
+[ 94%] Building CXX object app/CMakeFiles/vfxforge.dir/src/ShaderStudio.cpp.o
+[ 95%] Building CXX object app/CMakeFiles/vfxforge.dir/src/SpriteNode.cpp.o
+/home/runner/work/VFXforge/VFXforge/app/src/ShaderStudio.cpp: In member function ‘bool ShaderStudio::exportToUnity(const QUrl&)’:
+/home/runner/work/VFXforge/VFXforge/app/src/ShaderStudio.cpp:1339:20: warning: declaration of ‘at’ shadows a previous local [-Wshadow]
+ 1339 |         const auto at = t.find("guid: ");
+      |                    ^~
+/home/runner/work/VFXforge/VFXforge/app/src/ShaderStudio.cpp:1320:27: note: shadowed declaration is here
+ 1320 |     std::filesystem::path at = toPath(QFileInfo(path).absoluteFilePath());
+      |                           ^~
+[ 96%] Building CXX object app/CMakeFiles/vfxforge.dir/src/ViewportItem.cpp.o
+[ 97%] Building CXX object app/CMakeFiles/vfxforge.dir/.qt/rcc/qrc_vfxforge_qml.cpp.o
+[ 98%] Building CXX object app/CMakeFiles/vfxforge.dir/.qt/rcc/qrc_vfxforge_shaders.cpp.o
+/home/runner/work/VFXforge/VFXforge/app/src/ViewportItem.cpp: In member function ‘virtual QSGNode* ViewportItem::updatePaintNode(QSGNode*, QQuickItem::UpdatePaintNodeData*)’:
+/home/runner/work/VFXforge/VFXforge/app/src/ViewportItem.cpp:355:30: warning: declaration of ‘d’ shadows a member of ‘ViewportItem’ [-Wshadow]
+  355 |             for (const float d : modelPicture_.depth) {
+      |                              ^
+In file included from /home/runner/work/VFXforge/Qt/6.10.1/gcc_64/include/QtQml/qqmlprivate.h:21,
+                 from /home/runner/work/VFXforge/Qt/6.10.1/gcc_64/include/QtQml/qqml.h:7,
+                 from /home/runner/work/VFXforge/Qt/6.10.1/gcc_64/include/QtQuick/qquickitem.h:9,
+                 from /home/runner/work/VFXforge/Qt/6.10.1/gcc_64/include/QtQuick/QQuickItem:1,
+                 from /home/runner/work/VFXforge/VFXforge/app/src/ViewportItem.h:5,
+                 from /home/runner/work/VFXforge/VFXforge/app/src/ViewportItem.cpp:1:
+/home/runner/work/VFXforge/Qt/6.10.1/gcc_64/include/QtQml/qqmlparserstatus.h:23:14: note: shadowed declaration is here
+   23 |     quintptr d;
+      |              ^
+/home/runner/work/VFXforge/VFXforge/app/src/ViewportItem.cpp:368:37: warning: declaration of ‘d’ shadows a member of ‘ViewportItem’ [-Wshadow]
+  368 |                         const float d = modelPicture_.depth[static_cast<std::size_t>(y) * static_cast<std::size_t>(p.width) +
+      |                                     ^
+/home/runner/work/VFXforge/Qt/6.10.1/gcc_64/include/QtQml/qqmlparserstatus.h:23:14: note: shadowed declaration is here
+   23 |     quintptr d;
+      |              ^
+[100%] Linking CXX executable "VFX Forge"
+[100%] Built target vfxforge
